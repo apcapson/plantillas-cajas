@@ -271,7 +271,7 @@ input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;curs
   <div class="row col"><span>Etiqueta detrás del texto</span><div class="seg" data-k="badge"><button type="button" data-v="ninguna">Sin</button><button type="button" data-v="circulo">Círculo</button><button type="button" data-v="ovalo">Óvalo</button><button type="button" data-v="rectangulo">Recuadro</button><button type="button" data-v="banderin">Banderín</button></div></div>
   <div class="colors" id="badgecol"><label>Relleno<input type="color" data-k="bColor"></label><label>Borde<input type="color" data-k="bBorder"></label></div>
   </div>
-  <div class="row col"><span>Etiqueta especial en el frente</span><div class="seg" data-k="burst"><button type="button" data-v="ninguna">Sin</button><button type="button" data-v="estrella">Estallido</button><button type="button" data-v="circulo">Sello</button><button type="button" data-v="liston">Listón</button></div></div>
+  <div class="row col"><span>Etiqueta especial en el frente</span><div class="seg" data-k="burst"><button type="button" data-v="ninguna">Sin</button><button type="button" data-v="estrella">Estallido</button><button type="button" data-v="circulo">Sello</button><button type="button" data-v="liston">Listón</button><button type="button" data-v="globo">Globo de cómic</button></div></div>
   <div id="burstw">
    <label class="row col"><span>Texto de la etiqueta</span><input type="text" data-k="burstText" maxlength="24"></label>
    <div class="row"><span>Esquina</span><div class="seg" data-k="burstPos" style="flex:1"><button type="button" data-v="izq">Izquierda</button><button type="button" data-v="der">Derecha</button></div></div>
@@ -954,10 +954,15 @@ function burstDeco(f,pre){const t=String(S.burstText||'').trim(),uw=f.uw,uh=f.uh
  const R=Math.min(m*.21,Rl),top=S.style==='coleccion'&&!band?uh*.15:0,cx=sx*(uw/2-R*1.06),cy=-uh/2+top+R*1.06,rot=-12;
  let shp,ring='';
  if(S.burst==='circulo'){shp=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}"/>`;ring=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R*.84)}" fill="none" stroke="${c2}" stroke-width="${r2(R*.035)}" stroke-dasharray="${r2(R*.09)} ${r2(R*.06)}"/>`}
+ else if(S.burst==='globo'){/* globo de cómic: óvalo con colita que apunta hacia el centro de la cara */
+  const rx=R*1.12,ry=R*.86,a0=sx>0?100:55,a1=sx>0?128:83,pts=[],rad=Math.PI/180,tr=th0=>{const c=Math.cos(rot*rad),s=Math.sin(rot*rad);return([x,y])=>[cx+(x-cx)*c-(y-cy)*s,cy+(x-cx)*s+(y-cy)*c]};
+  for(let a=a1;a<=a0+360;a+=6)pts.push([cx+Math.cos(a*rad)*rx,cy+Math.sin(a*rad)*ry]);
+  pts.push([cx+Math.cos(a0*rad)*rx,cy+Math.sin(a0*rad)*ry],[cx-sx*R*.95,cy+R*1.32]);
+  shp=`<polygon points="${P(pts.map(tr()))}"/>`}
  else{const n=18,pts=[];for(let i=0;i<n*2;i++){const r=i%2?R*.78:R,an=i*Math.PI/n+.1;pts.push([cx+Math.cos(an)*r,cy+Math.sin(an)*r])}shp=`<polygon points="${P(pts)}"/>`}
  const ws=t.split(/\s+/);let lines=[t];
  if(ws.length>1&&t.length>9){let best=null;for(let i=1;i<ws.length;i++){const l=[ws.slice(0,i).join(' '),ws.slice(i).join(' ')],w=Math.max(...l.map(x=>measure(x,BF)));if(!best||w<best.w)best={w,l}}lines=best.l}
- const ir=R*(S.burst==='circulo'?.72:.66),wm=Math.max(...lines.map(x=>measure(x,BF))),lh=1.08,fs=Math.min(ir*1.75/wm,ir*1.5/(lines.length*lh)),th=rot*Math.PI/180;
+ const ir=R*(S.burst==='circulo'?.72:S.burst==='globo'?.8:.66),wm=Math.max(...lines.map(x=>measure(x,BF))),lh=1.08,fs=Math.min(ir*1.75/wm,ir*1.5/(lines.length*lh)),th=rot*Math.PI/180;
  const ops=lines.map((l,i)=>{const dy=(i-(lines.length-1)/2)*fs*lh;return{t:l,x:cx-Math.sin(th)*dy,y:cy+Math.cos(th)*dy,fs,fill:c2,font:BF,rot}});
  return{svg:`<g fill="${c1}" stroke="${c2}" stroke-width="${r2(R*.05)}" stroke-linejoin="round">${shp}</g>${hol(shp)}${ring}`,ops}}
 function faceDeco(f,pre,uid){const d=faceDeco0(f,pre,uid);
