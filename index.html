@@ -633,7 +633,7 @@ let inFrame=true;try{inFrame=window.self!==window.top}catch(e){}
 const UA=navigator.userAgent||'',MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const WEBKIT=/AppleWebKit/.test(UA)&&!/Chrome|Chromium|Edg\//.test(UA);
 /* dirección de la página pública (se llena cuando esté publicada) */
-const WEBURL='';
+const WEBURL='https://apcapson.github.io/plantillas-cajas/';
 const HIST={u:[],r:[],cur:null,sig:'',t:0,lock:false};
 let SAVEWARN=false;
 function save(){histTick();const st=(ps,x)=>({...S,...x,pics:ps.map(q=>({...q,o:null}))}),a={logoOrig:null,imgOrig:null},b={...a,img:null};

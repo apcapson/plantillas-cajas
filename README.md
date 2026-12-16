@@ -1,5 +1,7 @@
 # Plantillas de cajas
 
+**Página:** https://apcapson.github.io/plantillas-cajas/
+
 Programa para diseñar cajas de papel (200/250 g) y descargar la plantilla en PDF lista para imprimir en hoja carta, dividida en partes.
 
 Cada persona que entra arma su propia caja. Lo que cambia se queda guardado solo en su navegador, así que nadie ve ni modifica el diseño de otra persona.
