@@ -508,7 +508,7 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
    <div class="pick"><span>Borde</span><div class="dots" id="ll-borderpick"></div></div>
   </div>
   <p class="filsum" id="ll-filsum"></p>
-  <p class="hint" id="ll-colhint" hidden>Toca un color para cambiarlo por el de tu filamento. Si dos colores llevan el mismo número de filamento, se imprimen juntos. <b>Quitar</b>: ese color no se imprime arriba y ahí se ve la base, así lo demás resalta (por ejemplo, el contorno negro).</p>
+  <p class="hint" id="ll-colhint" hidden>Toca un color para cambiarlo por el de tu filamento. Si dos colores llevan el mismo número de filamento, se imprimen juntos. <b>Quitar</b>: ese color no se imprime arriba y ahí se ve la base, así lo demás resalta (por ejemplo, el contorno negro). El borde va del mismo color que la base, a menos que le escojas otro.</p>
  </section>
 
  <section class="grp"><h2><b>3</b>Forma y tamaño</h2>
@@ -2609,13 +2609,14 @@ function initChoices(){
  if(!AN.palette.length){P.slots[1]='#1d1d1b'}
  autoBaseBorder();fitSlots();
 }
-// base: el color más oscuro. Si el dibujo no trae ningún color oscuro, la base va del mismo blanco que el borde (como sticker).
+// base: el color más oscuro; si el dibujo no trae ningún color oscuro, blanco (como sticker).
+// El borde va del mismo color que la base, a menos que se haya escogido otro.
 function autoBaseBorder(){
  const dark=P.colors.some(c=>Lof(P.slots[c.slot])<0.45);
- if(S.basePref==='auto'&&!dark&&P.colors.length){P.baseSlot=P.colors[0].slot;P.borderSlot=prefSlot(S.borderPref,'light');
-  P.baseSlot=Lof(P.slots[P.borderSlot])>0.85?P.borderSlot:prefSlot('auto','dark');return}
- P.baseSlot=prefSlot(S.basePref,'dark');
- P.borderSlot=prefSlot(S.borderPref,'light');
+ if(S.basePref==='auto'&&!dark&&P.colors.length){P.baseSlot=P.colors[0].slot;const light=prefSlot('auto','light');
+  P.baseSlot=Lof(P.slots[light])>0.85?light:prefSlot('auto','dark')}
+ else P.baseSlot=prefSlot(S.basePref,'dark');
+ P.borderSlot=S.borderPref&&S.borderPref!=='auto'?prefSlot(S.borderPref,'light'):P.baseSlot;
 }
 function cfg(){return{size:S.size,border:{on:S.border,width:S.borderW,round:S.round,relief:!!S.relief},hang:{type:S.hang,d:S.holeD,wall:S.wall,pos:P.holePos},
  nfc:{on:!!S.nfc,d:S.nfcD,h:S.nfcH,layer:S.layerH,pos:P.nfcPos||null},
@@ -2655,16 +2656,17 @@ function recolor(){ // solo cambian colores: no se recalcula la forma
  $$('#ll-crows .crow').forEach((row,i)=>{const hex=P.slots[P.colors[i].slot];row.querySelector('.sw').style.setProperty('--c',hex);const inp=row.querySelector('input[type=color]');if(document.activeElement!==inp)inp.value=hex});
  renderPicks();V3.recolor(P.slots);draw2D();renderLegend();save();
 }
+function setPick(key,s){const linked=P.borderSlot===P.baseSlot;P[key]=s;if(key==='baseSlot'&&linked)P.borderSlot=s}
 function renderPicks(){
  const slots=[...new Set(P.colors.map(c=>c.slot).concat([P.baseSlot,P.borderSlot]))].sort((a,b)=>a-b);
  for(const[id,key,label]of[['#ll-basepick','baseSlot','la base'],['#ll-borderpick','borderSlot','el borde']]){
   const el=$(id);el.textContent='';
   for(const s of slots){const b=document.createElement('button');b.type='button';b.className='dot';b.style.setProperty('--c',P.slots[s]);b.style.setProperty('--t',Lof(P.slots[s])>0.7?'#000':'#fff');
    b.textContent=s;b.title='Filamento '+s;b.setAttribute('aria-label','Filamento '+s+' para '+label);b.setAttribute('aria-pressed',String(P[key]===s));
-   b.addEventListener('click',()=>{P[key]=s;renderColors();schedule(1)});el.appendChild(b)}
+   b.addEventListener('click',()=>{setPick(key,s);renderColors();schedule(1)});el.appendChild(b)}
   const add=document.createElement('label');add.className='dot add';add.title='Otro color para '+label;
   add.innerHTML='+<input type="color" value="'+(key==='baseSlot'?'#1d1d1b':'#ffffff')+'" aria-label="Otro color para '+label+'">';
-  add.querySelector('input').addEventListener('change',e=>{const hex=e.target.value;let s=nearSlot(hex,0.02);if(!s){s=freeSlot();P.slots[s]=hex}P[key]=s;fitSlots();renderColors();schedule(1)});
+  add.querySelector('input').addEventListener('change',e=>{const hex=e.target.value;let s=nearSlot(hex,0.02);if(!s){s=freeSlot();P.slots[s]=hex}setPick(key,s);fitSlots();renderColors();schedule(1)});
   el.appendChild(add)}
 }
 function renderFilSum(){
@@ -2865,7 +2867,7 @@ function bindStyles(){
   toast('Usando el estilo «'+st.name+'»')});
  $('#ll-stylesave').addEventListener('click',()=>{const name=($('#ll-stylename').value.trim()||'Mi estilo '+(styles.length+1)).slice(0,40);
   const st={name,settings:pickStyle(S)};
-  if($('#ll-stylecols').checked&&P){st.settings.basePref=P.slots[P.baseSlot];st.settings.borderPref=P.slots[P.borderSlot]}else{st.settings.basePref='auto';st.settings.borderPref='auto'}
+  if($('#ll-stylecols').checked&&P){st.settings.basePref=P.slots[P.baseSlot];st.settings.borderPref=P.borderSlot===P.baseSlot?'auto':P.slots[P.borderSlot]}else{st.settings.basePref='auto';st.settings.borderPref='auto'}
   const i=styles.findIndex(s=>s.name===name);if(i>=0)styles[i]=st;else styles.push(st);curStyle=name;$('#ll-stylename').value='';renderStyles();save();toast('Estilo «'+name+'» guardado')});
  $('#ll-styledel').addEventListener('click',()=>{const n=$('#ll-stylesel').value;if(!n)return;styles=styles.filter(s=>s.name!==n);if(curStyle===n)curStyle='';renderStyles();save();toast('Estilo borrado')});
  $('#ll-styleauto').addEventListener('change',e=>{styleAuto=e.target.checked;save()});
