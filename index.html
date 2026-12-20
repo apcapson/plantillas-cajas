@@ -181,7 +181,7 @@ input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;curs
   <div id="winw">
    <label class="chk"><input type="checkbox" data-k="window"> Ventana con plástico transparente, para ver lo de adentro</label>
    <div id="winopts">
-    <div class="row col" id="wrapw"><span>La ventana da la vuelta por</span><div class="seg" data-k="winWrap"><button type="button" data-v="der">Lado derecho</button><button type="button" data-v="izq">Lado izquierdo</button><button type="button" data-v="ambos">Los dos lados</button><button type="button" data-v="no">Solo el frente</button></div></div>
+    <div class="row col" id="wrapw"><span>La ventana da la vuelta por</span><div class="seg" data-k="winWrap"><button type="button" data-v="der">Lado derecho</button><button type="button" data-v="izq">Lado izquierdo</button><button type="button" data-v="ambos">Los dos lados</button><button type="button" data-v="no">Solo el frente</button></div><p class="hint" id="posehint">Para que tu personaje pose al frente, junto a la ventana, marca <b>Frente junto a la ventana</b> en tu foto (o usa “Acomodo de caja de colección”). Con ventana de los dos lados no hay espacio para él.</p></div>
     <div class="row col" id="shapew"><span>Forma de la ventana</span><div class="seg" data-k="winShape"><button type="button" data-v="rect">Rectangular</button><button type="button" data-v="arco">Arco</button><button type="button" data-v="ovalo">Óvalo</button></div></div>
     <label class="row"><span>Tamaño de la ventana</span><input type="range" data-k="winSize" min="0.5" max="1" step="0.01"></label>
     <div class="row col"><span>¿Qué se ve por la ventana?</span><div class="seg" data-k="winView"><button type="button" data-v="real">El muñeco de verdad</button><button type="button" data-v="foto">Una foto en tarjeta</button></div></div>
@@ -510,8 +510,13 @@ function tuckBox(p,th,win){const{L,W,H}=p,T=clamp(W*.35,8,25),ins=1.5+th,F=clamp
 /* Caja de figura: la ventana es un solo hueco que da la vuelta por la esquina (frente y costado).
    La tapa de arriba va unida al frente y la de abajo a la parte de atrás; si no caben en la hoja salen sueltas con pestaña. */
 function figWrap(){const w=S.winWrap;return{R:w==='der'||w==='ambos',L:w==='izq'||w==='ambos'}}
-function figHole(L,D,H){const k=clamp(+S.winSize||1,.4,1),h=H*.62*k,fw=L*.78*k,sw=D*.73*k,{R,L:Lw}=figWrap();
- const xa=Lw?-sw:R?L-fw:(L-fw)/2,xb=R?L+sw:Lw?fw:(L+fw)/2;return{x:xa,y:(H-h)/2,w:xb-xa,h,r:Math.min(L,H)*.03}}
+/* Personaje posando: con ventana de un solo lado, el frente le deja una columna al personaje junto a donde empieza la ventana. */
+const poseAvail=()=>S.model==='figura'&&winOn()&&S.winWrap!=='ambos';
+const posePlaces=()=>poseAvail()&&readyPics().length?(S.places||[]).filter(q=>q.s==='pose'):[];
+function poseCol(L,h){const q=posePlaces()[0];if(!q)return 0;const pic=picOf(q),a=pic?pic.w/pic.h:.7;return clamp(h*a*.92,L*.3,L*.5)}
+function figHole(L,D,H){const k=clamp(+S.winSize||1,.4,1),h=H*.62*k,fw=L*.78*k,sw=D*.73*k,{R,L:Lw}=figWrap(),pc=poseCol(L,h);
+ let xa=Lw?-sw:R?L-fw:(L-fw)/2,xb=R?L+sw:Lw?fw:(L+fw)/2;if(pc){if(Lw)xb=Math.min(xb,L-pc);else xa=Math.max(xa,pc)}
+ return{x:xa,y:(H-h)/2,w:xb-xa,h,r:Math.min(L,H)*.03,pose:pc?(Lw?'R':'L'):''}}
 function figBox(p){const{L,W,H}=p,T=clamp(W*.25,8,25),F=clamp(W*.25,5,25);
  const panels=[{key:'left',role:'side',w:W,top:A.dust(F),bot:A.dust(F)},{key:'front',role:'front',w:L,top:A.lock(W,T,'lid','top',0)},
   {key:'right',role:'side',w:W,top:A.dust(F),bot:A.dust(F)},{key:'back',role:'back',w:L,bot:A.lock(W,T,'bottom','bottom',0)}];
@@ -854,14 +859,14 @@ const fitT=(t,w,h)=>Math.min(w/measure(t,FONT()),h);
 const svgOps=ops=>{const F0=FONT();return ops.map(o=>{const fo=o.font||F0;return`<text x="${r2(o.x)}" y="${r2(o.y)}"${o.rot?` transform="rotate(${r2(o.rot)} ${r2(o.x)} ${r2(o.y)})"`:''} font-size="${r2(o.fs)}" font-family="${fo.css}" font-weight="${fo.w}"${fo.st?` font-style="${fo.st}"`:''} text-anchor="middle" dominant-baseline="central" fill="${o.fill}"${o.stroke?` stroke="${o.stroke}" stroke-width="${r2(o.fs*.12)}" stroke-linejoin="round" paint-order="stroke"`:''}>${esc(o.t)}</text>`}).join('')};
 function drawOps(ctx,ops){const F0=FONT();ctx.textAlign='center';ctx.textBaseline='middle';
  for(const o of ops){const fo=o.font||F0;ctx.save();ctx.translate(o.x,o.y);if(o.rot)ctx.rotate(o.rot*Math.PI/180);ctx.font=`${fo.st} ${fo.w} ${o.fs}px ${fo.css}`;if(o.stroke){ctx.lineJoin='round';ctx.lineWidth=o.fs*.12;ctx.strokeStyle=o.stroke;ctx.strokeText(o.t,0,0)}ctx.fillStyle=o.fill;ctx.fillText(o.t,0,0);ctx.restore()}}
-const SLOTN={front:'Frente',back:'Atrás',right:'Lado derecho',left:'Lado izquierdo',top:'Arriba',inside:'Fondo de adentro'};let AVS=new Set(['front']),AVKEY='';
+const SLOTN={front:'Frente',pose:'Frente junto a la ventana',back:'Atrás',right:'Lado derecho',left:'Lado izquierdo',top:'Arriba',inside:'Fondo de adentro'};let AVS=new Set(['front']),AVKEY='';
 function faceSlot(f){const r=f.role;if(r==='front'||r==='back'||r==='insert')return r;if(r==='backdrop')return'inside';if(r==='side')return/left/.test(String(f.id))?'left':'right';if(r==='lid'||r==='roof'||r==='petal')return'top';return null}
 const realOn=()=>winOn()&&!insertOn(),sideWin=()=>realOn()&&!!S.winSides;
 const sideOn=k=>S.model==='figura'?winOn()&&figWrap()[k==='left'?'L':'R']:sideWin();
 const winBlocked=k=>(k==='front'&&realOn())||((k==='right'||k==='left')&&sideOn(k));
 function figWin(f){const sl=f.role==='front'?'front':faceSlot(f),{R,L:Lw}=figWrap();if(!(sl==='front'||(sl==='right'&&R)||(sl==='left'&&Lw)))return null;
  const p=dimsMM(),Q=figHole(p.L,p.W,p.H),ox=sl==='front'?p.L/2:sl==='right'?p.L+p.W/2:-p.W/2;
- return{x:Q.x-ox,y:Q.y-p.H/2,w:Q.w,h:Q.h,r:Q.r,m:Math.min(f.uw,f.uh)*.06,hb:f.uh*.15,fig:1}}
+ return{x:Q.x-ox,y:Q.y-p.H/2,w:Q.w,h:Q.h,r:Q.r,m:Math.min(f.uw,f.uh)*.06,hb:f.uh*.15,fig:1,pose:sl==='front'?Q.pose:''}}
 const winFor=f=>{if(!winOn())return null;if(S.model==='figura')return f.role==='front'||f.role==='side'?figWin(f):null;if(f.role==='front')return winRect(f.uw,f.uh);if(f.role==='side'&&sideWin())return winRect(f.uw,f.uh);return null};
 const clipW=(W,f)=>{const x0=Math.max(W.x,-f.uw/2),x1=Math.min(W.x+W.w,f.uw/2);return{...W,x:x0,w:Math.max(1,x1-x0)}};
 const readyPics=()=>(S.pics||[]).filter(q=>q.d&&q.w>0&&q.h>0);
@@ -874,12 +879,22 @@ function drawPlaces(ps,bx,by,bw,bh,uid,f,pre,fill=.94,mv=.45){return ps.map((q,i
  return charSVG(mw,mh,cx,cy,uid+'p'+i,f,pre,q.r,q.f,pic)}).join('')}
 const glare=W=>`<polygon points="${P([[W.x+W.w*.25,W.y],[W.x+W.w*.45,W.y],[W.x+W.w*.05,W.y+W.h],[W.x-W.w*.15,W.y+W.h]])}"/><polygon points="${P([[W.x+W.w*.55,W.y],[W.x+W.w*.6,W.y],[W.x+W.w*.2,W.y+W.h],[W.x+W.w*.15,W.y+W.h]])}"/>`;
 function winInside(W,uid,f,pre){const d=pathD(winPts(W)),hl=glare(W);
- let o=`<clipPath id="${uid}w"><path d="${d}"/></clipPath><g clip-path="url(#${uid}w)">`;
+ /* ventana que da la vuelta: cada cara pinta solo su pedazo, para que el costado no tape lo que se ve por el frente */
+ const fc=W.fig?`<clipPath id="${uid}wf"><rect x="${r2(-f.uw/2)}" y="${r2(-f.uh/2)}" width="${r2(f.uw)}" height="${r2(f.uh)}"/></clipPath>`:'';
+ let o=`<clipPath id="${uid}w"><path d="${d}"/></clipPath>${fc}${W.fig?`<g clip-path="url(#${uid}wf)">`:''}<g clip-path="url(#${uid}w)">`;
  if(pre[0]==='v'&&insertOn()){const bx=`x="${r2(W.x-1)}" y="${r2(W.y-1)}" width="${r2(W.w+2)}" height="${r2(W.h+2)}"`;
   o+=`<rect ${bx} fill="${S.bg}"/>`+(S.pat!=='ninguno'&&!EFFECTS.has(S.pat)?`<rect ${bx} fill="url(#${pre}pat)" opacity="${S.patOp}"/>`:'')+`<rect ${bx} fill="#000" opacity=".08"/>`+(W.fig?(f.role==='front'?(Q=>drawPlaces(frontPlaces(),Q.x,Q.y,Q.w,Q.h,uid+'i',f,pre))(clipW(W,f)):''):drawPlaces(frontPlaces(),W.x,W.y,W.w,W.h,uid+'i',f,pre))+`<g fill="#fff" opacity=".35">${hl}</g>`}
  else if(pre[0]==='v'){}
  else{const fs=r2(clamp(W.w*.11,2.6,4.2));o+=`<path d="${d}" fill="#fff"/><text x="${r2(W.x+W.w/2)}" y="${r2(W.y+W.h/2+fs*.35)}" font-family="Arial,Helvetica,sans-serif" font-size="${fs}" fill="#9aa3ad" text-anchor="middle">recortar</text>`}
- return o+'</g>'}
+ return o+'</g>'+(W.fig?'</g>':'')}
+function poseSVG(f,W,y0,y1,uid,pre){const ps=posePlaces();if(!ps.length||!W||!W.pose)return'';
+ const uw=f.uw,uh=f.uh,g=W.m*.3,left=W.pose==='L',x0=left?-uw/2+g:W.x+W.w+g*.4,x1=left?W.x-g*.4:uw/2-g,bw=Math.max(4,x1-x0);
+ const pic=picOf(ps[0]),a=pic?pic.w/pic.h:.7,bh=Math.max(4,Math.min(y1-y0,bw/a)),by=y1-bh;
+ const fr=`M${r2(-uw/2)} ${r2(-uh/2)}H${r2(uw/2)}V${r2(uh/2)}H${r2(-uw/2)}Z`;
+ return`<clipPath id="${uid}pz"><path d="${fr}${pathD(winPts(W))}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${uid}pz)">${drawPlaces(ps,x0,by,bw,bh,uid+'po',f,pre,.97,.45)}</g>`}
+function figSpot(f){const uw=f.uw,uh=f.uh,Fw=winFor(f);if(!Fw)return null;const lS=Fw.x+uw/2,rS=uw/2-(Fw.x+Fw.w);let sx=rS>lS?1:-1,sw=Math.max(lS,rS);
+ if(Fw.pose){sx=Fw.pose==='L'?1:-1;sw=sx>0?rS:lS}
+ return sw>=10?{sx,Rl:sw/2.2,band:false}:{sx,Rl:uh*.09,band:true}}
 function winFrame(W,c,cut){const sw=W.m*.35,E=cut?{...W,x:W.x-sw/2,y:W.y-sw/2,w:W.w+sw,h:W.h+sw,r:W.r+sw/2}:W;return`<path d="${pathD(winPts(E))}" fill="none" stroke="${c}" stroke-width="${r2(sw)}"/>`}
 function charSVG(maxW,maxH,cx,cy,uid,f,pre,rot=0,flip=false,pic){
  const s=Math.min(maxW/pic.w,maxH/pic.h),flt=S.charSticker||S.charShadow;
@@ -949,9 +964,10 @@ function collDeco(f,pre,uid){
   if(cut)svg+=winInside(W,uid,f,pre);
   else{svg+=`<path d="${pathD(winPts(W))}" fill="url(#${pre}win)"/>`;if(ch)svg+=drawPlaces(ps,W.x,W.y,W.w,W.h,uid,f,pre)}
   svg+=winFrame(W,Ac,cut);
+  if(cut&&W.fig)svg+=poseSVG(f,W,-ih/2,ih/2,uid,pre);
   if(pos==='centro'){const L=logoFit(W.w*Math.min(.9,k*1.6),W.h*k*.6);lsvg=logoAt(L,0,W.y+W.h-L.h/2-W.m*.6,pre,S.cWin)}
   if(num){let R=Math.min(uw,uh)*.1,cx=W.x+W.w-R*.85,cy=W.y+R*.85;
-   if(cut){R=Math.min(R,hb*.4);const rt=!(lb&&lb.top&&lb.right);cx=rt?uw/2-W.m*.6-R:-uw/2+W.m*.6+R;cy=-uh/2+hb/2;take(bT,cx-R,cx+R)}
+   if(cut){R=Math.min(R,hb*.4);const bs=W.fig&&S.burst!=='ninguna'&&String(S.burstText||'').trim()?figSpot(f):null;let rt=!(lb&&lb.top&&lb.right);if(bs&&(bs.band||S.burst==='liston'))rt=bs.sx<0;cx=rt?uw/2-W.m*.6-R:-uw/2+W.m*.6+R;cy=-uh/2+hb/2;take(bT,cx-R,cx+R)}
    svg+=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(R*.12)}"/>`;ops.push({t:num,x:cx,y:cy,fs:fitT(num,R*1.3,R*1.05),fill:Ac})}
  }
  const se=String(S.serie||'').trim();
@@ -964,7 +980,7 @@ function collDeco(f,pre,uid){
 const BF={css:"'Arial Black','Arial Bold',Arial,Helvetica,sans-serif",w:'900',st:''};
 function burstDeco(f,pre){const t=String(S.burstText||'').trim(),uw=f.uw,uh=f.uh,m=Math.min(uw,uh);if(!t||m<18)return null;
  let sx=S.burstPos==='izq'?-1:1,Rl=Infinity,band=false;const c1=S.burstC1,c2=S.burstC2,hol=sh=>S.holo?`<g fill="url(#${pre}holo)" opacity=".5">${sh}</g>`:'';
- if(S.model==='figura'&&f.role==='front'){const Fw=winFor(f);if(Fw){const lS=Fw.x+uw/2,rS=uw/2-(Fw.x+Fw.w),sw=Math.max(lS,rS);sx=rS>lS?1:-1;if(sw>=10)Rl=sw/2.2;else{Rl=uh*.09;band=true}}}
+ if(S.model==='figura'&&f.role==='front'){const o=figSpot(f);if(o){sx=o.sx;Rl=o.Rl;band=o.band}}
  if(S.burst==='liston'){const a=m*.2,b=m*.38,x0=sx*uw/2,y0=-uh/2,pts=[[x0-sx*a,y0],[x0-sx*b,y0],[x0,y0+b],[x0,y0+a]],mt=(a+b)/2,th=(b-a)/Math.SQRT2,d=m*.035;
   const fs=Math.min(mt*Math.SQRT2*.8/measure(t,BF),th*.55),poly=`<polygon points="${P(pts)}"/>`;
   return{svg:`<g fill="${c1}">${poly}</g>${hol(poly)}<path d="M${r2(x0-sx*(a+d))} ${r2(y0)}L${r2(x0)} ${r2(y0+a+d)}M${r2(x0-sx*(b-d))} ${r2(y0)}L${r2(x0)} ${r2(y0+b-d)}" stroke="${c2}" stroke-width="${r2(m*.007)}" stroke-dasharray="${r2(m*.022)} ${r2(m*.014)}" fill="none"/>`,
@@ -994,7 +1010,7 @@ function faceDeco0(f,pre,uid){
  if(f.role==='backdrop'){const ps=placesFor(f);return ps.length?{svg:drawPlaces(ps,-f.uw/2,-f.uh/2,f.uw,f.uh,uid,f,pre,.9,.4),ops:[]}:null}
  if(f.role==='side'){const W=winFor(f);if(W)return{svg:winInside(W,uid,f,pre)+winFrame(W,S.tColor,true),ops:[]}}
  if(f.role==='front'&&winOn()){const W=winFor(f),c=S.tColor,st=S.tStrokeOn?S.tStroke:null,t1=S.t1.trim(),t2=S.t2.trim(),tH=W.y+f.uh/2,bH=f.uh/2-W.y-W.h;
-  svg=winInside(W,uid,f,pre)+winFrame(W,c,true);
+  svg=winInside(W,uid,f,pre)+winFrame(W,c,true)+(W.fig?poseSVG(f,W,W.y,W.y+W.h,uid,pre):'');
   if(t1&&tH>4)ops.push({t:t1,x:0,y:-f.uh/2+tH/2,fs:fitT(t1,f.uw*.86,tH*.62),fill:c,stroke:st});
   if(t2&&bH>4)ops.push({t:t2,x:0,y:f.uh/2-bH/2,fs:fitT(t2,f.uw*.86,bH*.5),fill:c,stroke:st});
   return{svg,ops}}
@@ -1118,7 +1134,7 @@ function render(){
   base.forEach(n=>{n.ov=ov(0);n.pieces.forEach(pc=>{pc.bname=pc.name;pc.name=pc.bname+' · '+names[0]})});
   for(let c=1;c<names.length;c++)for(const n of base){const cn={...n,id:n.id+'-c'+c,copy:c,ov:ov(c)};cn.pieces=n.pieces.map(pc=>({...pc,net:cn,name:pc.bname+' · '+names[c]}));all.push(...cn.pieces);copies.push(cn)}}
  const sheets=layout(all);R={nets:[...nets,...copies],sheets,p,names};
- AVS=new Set(nets.flatMap(n=>n.faces.map(faceSlot)).filter(x=>x&&x!=='insert'&&!winBlocked(x)));placesUI();
+ AVS=new Set(nets.flatMap(n=>n.faces.map(faceSlot)).filter(x=>x&&x!=='insert'&&!winBlocked(x)));if(poseAvail())AVS.add('pose');placesUI();
  const ks=new Set(nets.flatMap(n=>n.faces.map(faceKind)));$$('.togs [data-kind]').forEach(l=>l.style.display=ks.has(l.dataset.kind)?'':'none');
  const MAXP=6;$('#sheets').innerHTML=sheets.slice(0,MAXP).map((sh,i)=>`<figure class="sheet">${sheetSVG(sh,i,sheets.length,{pre:'s'+i+'_'})}<figcaption><span>Hoja ${i+1} de ${sheets.length}</span><button type="button" class="btn sm" data-png="${i}">PNG</button></figcaption></figure>`).join('')+(sheets.length>MAXP?`<p class="hint morep">Aquí se ven ${MAXP} de ${sheets.length} hojas. El PDF y la impresión traen todas.</p>`:'');
  const np=all.length,nh=sheets.length;
@@ -1219,7 +1235,7 @@ const purl=q=>(PURL[q.id]&&PURL[q.id].d===q.d&&PURL[q.id].u)||q.d;
 function galUI(light){
  if(light){$$('#gal .gi').forEach(el=>{const q=S.pics.find(x=>x.id===+el.dataset.id);if(q&&q.d){const im=el.querySelector('img');if(im.getAttribute('src')!==purl(q))im.src=purl(q)}});return}
  $('#gal').innerHTML=S.pics.map((q,j)=>`<div class="gi" data-id="${q.id}"><img src="${q.d?purl(q):''}" alt="Foto ${j+1} del personaje"><div><b>Foto ${j+1}</b><div class="gb"><button type="button" class="btn sm" data-ga="crop">Recortar</button><button type="button" class="btn sm" data-ga="del">Quitar</button></div><label class="chk"><input type="checkbox" data-ga="bg"${q.bg?' checked':''}> Quitar fondo</label>${q.bg?`<label class="row"><span>Qué tanto quitar</span><input type="range" data-ga="tol" min="10" max="140" step="2" value="${q.tol}"></label>`:''}</div><div class="togs gw" role="group" aria-label="Dónde sale la foto ${j+1}"></div></div>`).join('');whereUI()}
-function whereUI(){const ps=readyPics(),sl=['front','back','right','left','top','inside'].filter(k=>AVS.has(k));
+function whereUI(){const ps=readyPics(),sl=['front','pose','back','right','left','top','inside'].filter(k=>AVS.has(k));
  $$('#gal .gi').forEach(el=>{const q=ps.find(x=>x.id===+el.dataset.id),w=el.querySelector('.gw');if(!w)return;
   const h=q?`<span class="gwl">Dónde sale:</span>`+sl.map(k=>`<label><input type="checkbox" data-wh="${k}"${(S.places||[]).some(x=>x.s===k&&picOf(x)===q)?' checked':''}>${k==='front'&&insertOn()?'Frente (tarjeta)':SLOTN[k]}</label>`).join(''):'';
   if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}})}
@@ -1285,17 +1301,17 @@ async function takePic(kind,file){
 }
 const rng=(k,l,a,b,st,v)=>`<label class="row"><span>${l}</span><input type="range" data-p="${k}" min="${a}" max="${b}" step="${st}" value="${v}"></label>`;
 function placesUI(force){const ps=readyPics(),key=[...AVS].join(',')+'|'+insertOn()+realOn()+sideWin()+S.model+S.winWrap+'|'+ps.map(q=>q.id+':'+q.w+'x'+q.h).join(',')+'|'+(S.places||[]).map(q=>q.s+':'+(q.p||0)).join(',');if(!force&&key===AVKEY)return;AVKEY=key;
- const why=k=>winBlocked(k)?'ahí va la ventana':k==='inside'?'solo con ventana y fondo adentro':'no hay en este modelo';
+ const why=k=>k==='pose'?(S.model!=='figura'?'solo en caja de figura':!winOn()?'necesita la ventana':'elige ventana de un solo lado'):winBlocked(k)?'ahí va la ventana':k==='inside'?'solo con ventana y fondo adentro':'no hay en este modelo';
  const nm=k=>k==='front'&&insertOn()?'Frente (tarjeta tras la ventana)':k==='inside'?'Fondo de adentro (detrás del muñeco)':SLOTN[k];
  const pk=(q,i)=>ps.length>1?`<div class="pp" role="group" aria-label="Foto del lugar ${i+1}"><span>Foto</span>${ps.map((x,j)=>`<button type="button" data-pic="${x.id}" aria-pressed="${picOf(q)===x}" title="Foto ${j+1}"><img src="${purl(x)}" alt="Foto ${j+1}"></button>`).join('')}</div>`:'';
  $('#places').innerHTML=(S.places||[]).map((q,i)=>`<div class="place" data-i="${i}"><div class="ph"><b>${i+1}</b><select data-p="s" aria-label="Lugar ${i+1}">${Object.keys(SLOTN).map(k=>`<option value="${k}"${q.s===k?' selected':''}${AVS.has(k)||q.s===k?'':' disabled'}>${nm(k)}${AVS.has(k)?'':` (${why(k)})`}</option>`).join('')}</select><button type="button" class="btn sm" data-act="ed">Acomodar</button><button type="button" class="btn sm" data-act="dup">Duplicar</button><button type="button" class="btn sm" data-act="del">Quitar</button></div>${pk(q,i)}
   ${rng('k','Tamaño',.2,1.8,.02,q.k)}${rng('x','Mover a los lados',-1,1,.02,q.x)}${rng('y','Mover arriba / abajo',-1,1,.02,q.y)}${rng('r','Girar',-180,180,5,q.r)}<label class="chk"><input type="checkbox" data-p="f"${q.f?' checked':''}> Voltear como espejo</label></div>`).join('')||'<p class="hint">Ahorita ninguna foto sale en la caja. Marca en tus fotos dónde quieres que salgan.</p>';whereUI()}
-function nextSlot(){const used=new Set((S.places||[]).map(q=>q.s));return['front','back','right','left','top','inside'].find(k=>AVS.has(k)&&!used.has(k))||[...AVS][0]||'front'}
+function nextSlot(){const used=new Set((S.places||[]).map(q=>q.s));return['front','pose','back','right','left','top','inside'].find(k=>AVS.has(k)&&!used.has(k))||[...AVS][0]||'front'}
 /* ---------- editor en grande ---------- */
 let ED=null,EDRAF=0;
-const edSlots=()=>['front','back','right','left','top','inside'].filter(k=>AVS.has(k));
+const edSlots=()=>['front','pose','back','right','left','top','inside'].filter(k=>AVS.has(k));
 const edName=k=>k==='front'&&insertOn()?'Frente (tarjeta)':SLOTN[k];
-function edFace(slot){if(!R)return null;for(const n of R.nets.filter(x=>!x.copy))for(const f of n.faces){if(slot==='front'&&insertOn()?f.role==='front':faceSlot(f)===slot)return{n,f}}return null}
+function edFace(slot){if(!R)return null;for(const n of R.nets.filter(x=>!x.copy))for(const f of n.faces){if(slot==='pose'||(slot==='front'&&insertOn())?f.role==='front':faceSlot(f)===slot)return{n,f}}return null}
 function openEd(i){if(!readyPics().length)return toast('Primero sube una foto de tu personaje');const sl=edSlots();if(!sl.length)return toast('Este modelo no tiene dónde poner fotos');
  const q=S.places[i];let slot=q&&sl.includes(q.s)?q.s:((S.places||[]).map(x=>x.s).find(x=>sl.includes(x))||sl[0]);
  ED={slot,sel:q&&q.s===slot?i:-1,drag:null,geo:[],back:document.activeElement,want:false};$('#ed').hidden=false;edDraw();setTimeout(()=>$('#edok').focus(),30)}
@@ -1305,7 +1321,7 @@ function edDraw(){if(!ED||!R)return;const sl=edSlots();if(!sl.includes(ED.slot))
  if(!(S.places[ED.sel]&&S.places[ED.sel].s===ED.slot))ED.sel=(S.places||[]).findIndex(x=>x.s===ED.slot);
  const sh=sl.map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===ED.slot}">${edName(k)}</button>`).join('');if($('#edslot').innerHTML!==sh)$('#edslot').innerHTML=sh;
  const F=edFace(ED.slot),sv=$('#edsvg');if(!F){sv.innerHTML='';return}const{n,f}=F,uw=f.uw,uh=f.uh;
- REC={f,pre:'ve',list:[]};let defs='';try{defs=gdefs('ve',false)+netDefs(n,'ve',true)}finally{ED.geo=REC.list;REC=null}
+ REC={f,pre:'ve',list:[]};let defs='';try{defs=gdefs('ve',false)+netDefs(n,'ve',true)}finally{ED.geo=REC.list.filter(g=>S.places[g.i]&&S.places[g.i].s===ED.slot);REC=null}
  const pad=Math.max(uw,uh)*.09,hr=Math.max(uw,uh)*.03,fr=`x="${r2(-uw/2)}" y="${r2(-uh/2)}" width="${r2(uw)}" height="${r2(uh)}"`;
  sv.setAttribute('viewBox',`${r2(-uw/2-pad)} ${r2(-uh/2-pad)} ${r2(uw+2*pad)} ${r2(uh+2*pad)}`);
  const ov=ED.geo.map(g=>{const q=S.places[g.i];if(!q)return'';const on=g.i===ED.sel,c=on?'#e0156f':'#ffffff',hw=g.w/2,hh=g.h/2,ro=hh+hr*3.2,sw=r2(hr*.22);
@@ -1354,6 +1370,7 @@ $('#places').addEventListener('click',e=>{const pb=e.target.closest('[data-pic]'
  if(b.dataset.act==='del')S.places.splice(i,1);else S.places.splice(i+1,0,{...S.places[i],x:clamp(S.places[i].x+.5,-1,1)});placesUI(true);schedule();save()});
 $('#collarr').addEventListener('click',()=>{const ps=readyPics();if(!ps.length)return;const id=i=>(ps[i]||ps[0]).id,L=[];
  if(AVS.has('front')&&!realOn())L.push({s:'front',k:1,x:0,y:0,p:id(0)});
+ if(AVS.has('pose'))L.push({s:'pose',k:1,x:0,y:0,p:id(0)});
  if(AVS.has('back'))L.push({s:'back',k:1,x:0,y:0,p:id(0)});
  for(const k of['left','right'])if(AVS.has(k))L.push({s:k,k:.95,x:0,y:0,p:id(1)});
  if(AVS.has('top'))L.push({s:'top',k:.9,x:0,y:0,p:id(2)});
