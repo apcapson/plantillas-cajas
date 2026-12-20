@@ -1,6 +1,6 @@
-// Prueba rápida del programa de llaveros, sin navegador.
-// Uso (desde la carpeta del repositorio):  node llaveros/pruebas/prueba.mjs
-// Saca el código de llaveros/index.html, arma un logo de prueba en todas las variantes
+// Prueba rápida del programa de llaveros (pestaña «Llaveros 3D»), sin navegador.
+// Uso (desde la carpeta del repositorio):  node pruebas/llaveros.mjs
+// Saca el código de index.html, arma un logo de prueba en todas las variantes
 // y revisa que las piezas salgan cerradas (imprimibles) y que el 3MF traiga cada pieza en su filamento.
 import fs from 'node:fs'; import vm from 'node:vm'; import zlib from 'node:zlib';
 import path from 'node:path'; import {fileURLToPath} from 'node:url';
@@ -11,7 +11,7 @@ const script=id=>{const m=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?
 const ctx={console,TextEncoder,TextDecoder,Blob,Response,CompressionStream,Math,Date,setTimeout};
 ctx.window=ctx;ctx.globalThis=ctx;ctx.document={};ctx.navigator={userAgent:'Mozilla/5.0 Chrome/120',appName:'Netscape'};
 vm.createContext(ctx);
-for(const id of['lib-clipper','lib-earcut','core'])vm.runInContext(script(id),ctx,{filename:id});
+for(const id of['ll-lib-clipper','ll-lib-earcut','ll-core'])vm.runInContext(script(id),ctx,{filename:id});
 const K=ctx.Llavero;
 
 let fails=0;const ok=(cond,msg)=>{if(!cond){fails++;console.log('  FALLA:',msg)}};
@@ -44,6 +44,23 @@ for(const style of['una','reflejo','doble'])for(const hang of['agujero','oreja',
  console.log(' ',tag.padEnd(24),fmt(D.dims.w),'×',fmt(D.dims.h),'×',fmt(D.dims.t),'mm ·',M.length,'piezas ·',bad?'ABIERTAS':'cerradas');
 }
 function fmt(v){return v.toFixed(1)}
+
+// hueco para NFC: cerrado adentro de la base, en alturas de capa, y avisa si no cabe
+{const mk=(size,layer,base)=>{const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.size=size;if(base)cfg.layers.base=base;
+  cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');cfg.nfc={on:true,d:25.6,h:1.2,layer};return K.design(an,cfg)};
+ for(const layer of[0.2,0.08]){const D=mk(50,layer),n=D.nfc;
+  ok(n,'NFC '+layer+': no se hizo el hueco en un llavero de 50 mm');if(!n)continue;
+  const M=K.meshes(D),bv=M.find(v=>v.role==='base');let bad=0;for(const v of M)bad+=K.checkManifold(v.mesh).bad;
+  ok(bad===0,'NFC '+layer+': la base con hueco quedó abierta');
+  ok(n.z0>=0.4-1e-9&&n.z1<=2.8-0.4+1e-9&&n.z1-n.z0>=1.2-1e-9,'NFC '+layer+': el hueco no deja piso y techo de al menos 0.4 mm ('+n.z0+'–'+n.z1+')');
+  const onGrid=z=>Math.abs(((z-0.2)/layer)-Math.round((z-0.2)/layer))<1e-6;
+  ok(onGrid(n.z0)&&onGrid(n.z1),'NFC '+layer+': el hueco no cae en alturas de capa');
+  ok(Math.abs(n.pause-(n.z1+layer))<1e-6,'NFC '+layer+': la pausa debe ser en la primera capa que tapa el hueco');
+  const dist=Math.hypot(n.at[0]-D.holeAt[0],n.at[1]-D.holeAt[1]);ok(dist>=n.r+D.holeR+1,'NFC '+layer+': el hueco se encima con el agujero para colgar');
+  ok(bv&&bv.mesh.idx.length>K.extrude(bv.paths,bv.z0,bv.z1).idx.length,'NFC '+layer+': la base no trae el hueco por dentro');
+  console.log('NFC capas de',layer,'mm: hueco de',n.z0,'a',n.z1,'mm, pausa en',n.pause,'mm');}
+ const chico=mk(30,0.2);ok(!chico.nfc&&chico.warnings.some(w=>/no cabe/.test(w)),'NFC: en 30 mm debía avisar que no cabe');
+ const delgado=mk(50,0.2,1.0);ok(!delgado.nfc&&delgado.warnings.some(w=>/delgada/.test(w)),'NFC: con base de 1 mm debía avisar que está delgada');}
 
 // el 3MF: cada pieza con su filamento y el zip bien formado
 {const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');
