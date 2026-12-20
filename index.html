@@ -497,7 +497,7 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
   </div>
   <div class="row col"><span>Colores del dibujo</span>
    <div class="seg" data-lk="colors"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button></div></div>
-  <p class="hint">Es lo más que puede tener; si hay colores casi iguales, los junta solos.</p>
+  <p class="hint">Es lo más que puede tener. Lo que no sea de esos colores se pinta con el más parecido, sin dejar huecos; y si no alcanzan los filamentos de tu impresora, los que sobran se juntan con el más parecido.</p>
  </section>
 
  <section class="grp"><h2><b>2</b>Colores</h2>
@@ -517,6 +517,8 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
   <label class="chk"><input type="checkbox" data-lk="border"> Borde tipo sticker</label>
   <div id="ll-borderw">
    <label class="row"><span>Grosor del borde</span><input type="range" data-lk="borderW" min="0.8" max="8" step="0.1"><span class="rv" data-rv="borderW"></span></label>
+   <label class="chk"><input type="checkbox" data-lk="relief"> Quitar el reborde: el logo sobresale</label>
+   <p class="hint">Sin reborde, la orilla se queda abajo, del color de la base, y el logo sale en relieve encima.</p>
   </div>
   <label class="row"><span>Redondear el contorno</span><input type="range" data-lk="round" min="0" max="8" step="0.5"><span class="rv" data-rv="round"></span></label>
   <label class="chk"><input type="checkbox" data-lk="thicken"> Engrosar líneas delgadas para que sí salgan</label>
@@ -2028,7 +2030,8 @@ function majority(lab8,w,h){
  return out;
 }
 
-/* Junta manchitas: componentes de menos de minArea pixeles pasan al color vecino más común. */
+/* Junta manchitas: componentes de menos de minArea pixeles pasan al color vecino más común.
+   Un pedacito del dibujo que toca algún color se va con ese color y no con el fondo, para que no quede hueco. */
 function despeckle(L,w,h,minArea){
  const seen=new Int32Array(w*h).fill(-1),st=new Int32Array(w*h),comp=[];
  for(let pass=0;pass<2;pass++){
@@ -2038,7 +2041,7 @@ function despeckle(L,w,h,minArea){
    while(sp){const i=st[--sp];comp.push(i);n++;const x=i%w,y=(i-x)/w;
     const look=j=>{if(L[j]===v){if(seen[j]<0){seen[j]=id;st[sp++]=j}}else nb.set(L[j],(nb.get(L[j])||0)+1)};
     if(x>0)look(i-1);if(x<w-1)look(i+1);if(y>0)look(i-w);if(y<h-1)look(i+w)}
-   if(n<minArea&&nb.size){let bl=v,bn=-1;for(const[k,c]of nb)if(c>bn){bn=c;bl=k}for(const i of comp)L[i]=bl;changed++}
+   if(n<minArea&&nb.size){const fgOnly=v>=0&&[...nb.keys()].some(k=>k>=0);let bl=v,bn=-1;for(const[k,c]of nb){if(fgOnly&&k<0)continue;if(c>bn){bn=c;bl=k}}for(const i of comp)L[i]=bl;changed++}
    id++}
   if(!changed)break;
  }
@@ -2204,7 +2207,7 @@ function nearestOnBoundary(p,x,y){let best=null,bd=Infinity;X:for(const q of p||
 function topPoint(p){let best=null,bs=-Infinity;for(const q of p||[])for(const v of q){const x=v.X/SC,y=v.Y/SC,s=y-0.25*Math.abs(x);if(s>bs){bs=s;best=[x,y]}}return best}
 
 /* ---------- diseño: de la imagen analizada a las piezas por color y altura ---------- */
-const DEF={size:50,border:{on:true,width:3,round:2},hang:{type:'agujero',d:4,wall:2,pos:null},
+const DEF={size:50,border:{on:true,width:3,round:2,relief:false},hang:{type:'agujero',d:4,wall:2,pos:null},
  layers:{style:'una',base:2.8,color:0.8,extra:0.6},minLine:0.4,colors:[],baseSlot:1,borderSlot:2,
  nfc:{on:false,d:25.6,h:0.6,layer:0.2,first:0.2,wall:1.2,pos:null}};
 
@@ -2228,6 +2231,8 @@ function layerSnap(first,h){const U=1000,f=Math.round(first*U),hh=Math.max(1,Mat
 
 function traceAll(an){ // contornos por color en pixeles, se guardan para no repetirlos
  if(an._loops)return an._loops;
+ {const m=new Uint8Array(an.w*an.h);for(let i=0;i<m.length;i++)if(an.labels[i]>=0)m[i]=1;
+  an._fgLoops=an.box?traceMask(m,an.w,an.h,an.box).map(L=>simplifyLoop(L,0.3)):[]}
  const{w,h,labels}=an,out=[];
  for(let c=0;c<an.palette.length;c++){
   const m=new Uint8Array(w*h);let x0=w,y0=h,x1=-1,y1=-1;
@@ -2242,13 +2247,14 @@ function design(an,cfg){
  const B=Object.assign({},DEF.border,cfg.border),HG=Object.assign({},DEF.hang,cfg.hang),LY=Object.assign({},DEF.layers,cfg.layers);
  const warn=[];
  if(!an||!an.box||!an.palette.length)return{error:'No se encontró dibujo en la imagen.'};
- const bw=an.box.x1-an.box.x0,bh=an.box.y1-an.box.y0,bord=B.on?Math.max(0,+B.width||0):0;
+ const bw=an.box.x1-an.box.x0,bh=an.box.y1-an.box.y0,bord=B.on?Math.max(0,+B.width||0):0,relief=bord>0&&!!B.relief;
  const inner=Math.max(4,(+cfg.size||50)-2*bord),s=inner/Math.max(bw,bh);
  const cx=an.box.x0+bw/2,cy=an.box.y0+bh/2;
  const loops=traceAll(an);
  // 1) formas por color, en mm (y hacia arriba, centrado)
  let P=loops.map(ls=>{const paths=[];for(const L of ls){const q=[];for(let i=0;i<L.length;i+=2)q.push({X:Math.round((L[i]-cx)*s*SC),Y:Math.round(-(L[i+1]-cy)*s*SC)});if(q.length>=3)paths.push(q)}
   return dropSmall(union(paths,null,FT.pftEvenOdd),0.02)});
+ const toMM=ls=>{const paths=[];for(const L of ls){const q=[];for(let i=0;i<L.length;i+=2)q.push({X:Math.round((L[i]-cx)*s*SC),Y:Math.round(-(L[i+1]-cy)*s*SC)});if(q.length>=3)paths.push(q)}return union(paths,null,FT.pftEvenOdd)};
  const area=P.map(areaMM);
  const order=P.map((_,i)=>i).sort((a,b)=>area[a]-area[b]); // los chicos primero: sus detalles ganan
  const big=order[order.length-1];
@@ -2260,6 +2266,13 @@ function design(an,cfg){
  const R=new Array(P.length);let U=[];
  for(const c of order){R[c]=dropSmall(diff(offset(P[c],delta),U),0.01);U=union(U,R[c])}
  if(!U.length)return{error:'No se encontró dibujo en la imagen.'};
+ // 3b) sin huecos: lo que es dibujo pero no quedó en ningún color (rendijas, pedacitos que no salen) se lo lleva el color vecino más cercano
+ {let G=dropSmall(diff(toMM(an._fgLoops||[]),U),0.0005),r=delta;
+  for(let k=0;G.length&&k<9;k++,r*=2){const Gr=offset(G,r);
+   for(const c of order){if(!G.length)break;if(!R[c].length)continue;const near=inter(R[c],Gr);if(!near.length)continue;
+    const piece=dropSmall(inter(G,offset(near,r)),0.0001);if(!piece.length)continue;
+    R[c]=union(R[c],piece);G=dropSmall(diff(G,piece),0.0005)}}
+  U=[];for(const c of order)U=union(U,R[c])}
  // 4) contorno
  const S0=U;let O;
  if(bord>0)O=fillHoles(closing(offset(S0,bord),Math.max(0,+B.round||0)));
@@ -2298,11 +2311,12 @@ function design(an,cfg){
  add(cfg.baseSlot,zb,zt,base,'Base','base');
  if(Ht>0){
   top.regions.forEach((r,c)=>{const m=cols[c].mode;if(m==='quitar')return;add(cols[c].slot,zt,zt+Ht+(m==='alto'?Hx:0),r,an.palette[c].name,'color')});
-  if(bord>0)add(cfg.borderSlot,zt,zt+Ht,top.border,'Borde','borde');
-  else if(HG.type!=='ninguno')add(cfg.baseSlot,zt,zt+Ht,top.borderRing,'Aro','borde');
+  if(bord>0&&!relief)add(cfg.borderSlot,zt,zt+Ht,top.border,'Borde','borde');
+  else if(bord===0&&HG.type!=='ninguno')add(cfg.baseSlot,zt,zt+Ht,top.borderRing,'Aro','borde');
   if(bot){
    bot.regions.forEach((r,c)=>{const m=cols[c].mode;add(m==='quitar'?cfg.baseSlot:cols[c].slot,0,Ht,r,m==='quitar'?'Base':an.palette[c].name,'color')});
-   add(bord>0?cfg.borderSlot:cfg.baseSlot,0,Ht,bot.border,bord>0?'Borde':'Base','borde');
+   // abajo se queda plano (va sobre la cama): sin reborde, esa orilla va del color de la base
+   const bb=bord>0&&!relief;add(bb?cfg.borderSlot:cfg.baseSlot,0,Ht,bot.border,bb?'Borde':'Base','borde');
   }
  }
  // 8) hueco para NFC: adentro de la base, se tapa después de una pausa
@@ -2337,7 +2351,7 @@ function design(an,cfg){
  const slots=[...new Set(V.map(v=>v.slot))].sort((a,b)=>a-b);
  const grams={};for(const v of V){let vol=v.area*(v.z1-v.z0);for(const h of v.voids||[])vol-=areaMM(h.paths)*(h.z1-h.z0);grams[v.slot]=(grams[v.slot]||0)+vol/1000*1.24}
  const zmax=V.reduce((m,v)=>Math.max(m,v.z1),0);
- return{vols:V,outline:O,hole,holeAt:hp,holeR:rh,ringR:Rr,box:bxO,boxBeforeHang:bx0,dims:{w:bxO?bxO.w:0,h:bxO?bxO.h:0,t:zmax},slots,grams,warnings:warn,scale:s,top,bot,two,dbl,nfc,
+ return{vols:V,outline:O,hole,holeAt:hp,holeR:rh,ringR:Rr,box:bxO,boxBeforeHang:bx0,dims:{w:bxO?bxO.w:0,h:bxO?bxO.h:0,t:zmax},slots,grams,warnings:warn,scale:s,top,bot,two,dbl,nfc,relief,
   regionsByColor:top.regions,cols};
 }
 
@@ -2468,7 +2482,7 @@ const PRINTERS=[
  {id:'kobrax',name:'Anycubic Kobra X',w:260,h:260,fil:4},
  {id:'creator5',name:'Flashforge Creator 5',w:256,h:256,fil:4},
  {id:'otra',name:'Otra impresora',w:220,h:220,fil:4}];
-const DEF={colors:4,removeBg:true,bgTol:9,size:50,border:true,borderW:3,round:2,thicken:true,minLine:0.4,hang:'agujero',holeD:4,wall:2,
+const DEF={colors:4,removeBg:true,bgTol:9,size:50,border:true,borderW:3,relief:false,round:2,thicken:true,minLine:0.4,hang:'agujero',holeD:4,wall:2,
  nfc:false,nfcD:25.6,nfcH:0.6,layerH:0.2,
  style:'una',hBase:2.8,hColor:0.8,hExtra:0.6,printer:'a1mini',bedW:180,bedH:180,maxFil:4,copies:1,basePref:'auto',borderPref:'auto'};
 const STYLE_KEYS=Object.keys(DEF);
@@ -2515,17 +2529,19 @@ function sync(){
  $('#ll-bedw').hidden=S.printer!=='otra';
  $('#ll-stylehint').textContent=STYLEHINT[S.style]||'';
  const two=S.style!=='una';
- $('#ll-thick').textContent='Grosor total: '+fmt(S.hBase+S.hColor*(two?2:1))+' mm'+(AN&&P&&P.colors.some(c=>c.mode==='alto')?' (y '+fmt(S.hBase+S.hColor*(two?2:1)+S.hExtra)+' mm donde va «Más alto»)':'')+'.';
+ $('#ll-thick').textContent='Grosor total: '+fmt(S.hBase+S.hColor*(two?2:1))+' mm'+(AN&&P&&P.colors.some(c=>c.mode==='alto')?' (y '+fmt(S.hBase+S.hColor*(two?2:1)+S.hExtra)+' mm donde va «Más alto»)':'')+'.'+(S.border&&S.relief&&S.hColor>0?' El logo sobresale '+fmt(S.hColor)+' mm de la orilla.':'');
  $('#ll-v2back').closest('label').hidden=!two;
  $('#ll-v2hint').textContent=S.hang==='ninguno'?(S.nfc?'Arrastra el NFC para moverlo':'Así se ve por arriba'):(S.nfc?'Arrastra el agujero o el NFC para moverlos':'Arrastra el agujero para moverlo');
- const bp=$('#ll-borderpick');if(bp)bp.closest('.pick').hidden=!S.border;
+ const bp=$('#ll-borderpick');if(bp)bp.closest('.pick').hidden=!borderOnTop();
 }
 function set(k,v){
  S[k]=v;
  if(k==='printer'){const p=PRINTERS.find(p=>p.id===v);if(p&&p.id!=='otra'){S.bedW=p.w;S.bedH=p.h;S.maxFil=p.fil}}
  if(k==='copies')S.copies=Math.max(1,Math.min(200,Math.round(v)||1));
+ if(k==='maxFil')S.maxFil=Math.max(1,Math.min(16,Math.round(v)||4));
  sync();save();
  if(!AN)return;
+ if(P&&(k==='maxFil'||k==='printer'||k==='border'||k==='relief')&&fitSlots()){renderColors();schedule(1);return}
  if(ANALYZE_KEYS.has(k))schedule(2);else if(INFO_KEYS.has(k)){renderColors();updateInfo()}else schedule(1);
 }
 function bind(){
@@ -2550,9 +2566,34 @@ function doAnalyze(keep){
  if(!(keep&&P&&P.colors&&P.colors.length===AN.palette.length))initChoices();
  sync();renderColors();
 }
-function freeSlot(){for(let i=1;i<=16;i++)if(!P.slots[i])return i;return 16}
+function borderOnTop(){return!!S.border&&!S.relief}
+function takenSlots(){return new Set(P.colors.map(c=>c.slot).concat([P.baseSlot,P.borderSlot]))}
+function freeSlot(){const t=takenSlots();for(let i=1;i<=16;i++)if(!t.has(i))return i;return 16}
+// los filamentos que de veras se imprimen
+function usedSet(){const u=new Set(P.colors.filter(c=>c.mode!=='quitar').map(c=>c.slot));u.add(P.baseSlot);if(borderOnTop())u.add(P.borderSlot);return u}
+// números de filamento que pasan de los que tiene la impresora: se recorren a uno libre (así el archivo no pide el filamento 6 en una de 4)
+function normalizeSlots(){
+ const used=[...usedSet()].sort((a,b)=>a-b),t=takenSlots();
+ for(const s of used){if(s<=S.maxFil)continue;let f=0;for(let i=1;i<=S.maxFil;i++)if(!t.has(i)){f=i;break}if(!f)break;
+  P.slots[f]=P.slots[s];t.add(f);P.colors.forEach(c=>{if(c.slot===s)c.slot=f});if(P.baseSlot===s)P.baseSlot=f;if(P.borderSlot===s)P.borderSlot=f}
+}
+// Si el dibujo pide más filamentos de los que tiene la impresora, los colores que sobran se imprimen con el filamento de color más parecido (sin dejar huecos).
+function fitSlots(){
+ if(!P||!AN)return false;let merged=0;
+ for(let guard=0;guard<32;guard++){
+  const used=usedSet();if(used.size<=S.maxFil)break;
+  const fixed=new Set([P.baseSlot].concat(borderOnTop()?[P.borderSlot]:[])),cand=[...used].filter(s=>!fixed.has(s));if(!cand.length)break;
+  const area={};AN.palette.forEach((p,i)=>{const c=P.colors[i];if(c&&c.mode!=='quitar')area[c.slot]=(area[c.slot]||0)+p.count});
+  let best=null,bd=Infinity;
+  for(const d of cand)for(const k of used){if(k===d)continue;const x=cdist(P.slots[d],P.slots[k]);if(x<bd){bd=x;best=[d,k]}}
+  let[d,k]=best;if(!fixed.has(k)&&(area[k]||0)<(area[d]||0))[d,k]=[k,d];
+  P.colors.forEach(c=>{if(c.slot===d)c.slot=k});merged++}
+ const before=JSON.stringify([P.colors,P.baseSlot,P.borderSlot]);normalizeSlots();
+ if(merged)P.autoMerged=(P.autoMerged||0)+merged;
+ return merged>0||before!==JSON.stringify([P.colors,P.baseSlot,P.borderSlot]);
+}
 function nearSlot(hex,tol){let best=0,bd=Infinity;for(const s in P.slots){const d=cdist(hex,P.slots[s]);if(d<bd){bd=d;best=+s}}return bd<tol?best:0}
-function usedSlots(){return new Set(P.colors.map(c=>c.slot).concat([P.baseSlot]).concat(S.border?[P.borderSlot]:[]))}
+function usedSlots(){return usedSet()}
 function prefSlot(pref,kind){
  if(pref&&pref!=='auto'){const s=nearSlot(pref,0.06);if(s)return s;const n=freeSlot();P.slots[n]=pref;return n}
  const ids=[...new Set(P.colors.map(c=>c.slot))];
@@ -2566,7 +2607,7 @@ function initChoices(){
  P={slots:{},colors:[],baseSlot:1,borderSlot:1,holePos:null,nfcPos:null};
  AN.palette.forEach((c,i)=>{P.slots[i+1]=c.hex;P.colors.push({slot:i+1,mode:'normal'})});
  if(!AN.palette.length){P.slots[1]='#1d1d1b'}
- autoBaseBorder();
+ autoBaseBorder();fitSlots();
 }
 // base: el color más oscuro. Si el dibujo no trae ningún color oscuro, la base va del mismo blanco que el borde (como sticker).
 function autoBaseBorder(){
@@ -2576,7 +2617,7 @@ function autoBaseBorder(){
  P.baseSlot=prefSlot(S.basePref,'dark');
  P.borderSlot=prefSlot(S.borderPref,'light');
 }
-function cfg(){return{size:S.size,border:{on:S.border,width:S.borderW,round:S.round},hang:{type:S.hang,d:S.holeD,wall:S.wall,pos:P.holePos},
+function cfg(){return{size:S.size,border:{on:S.border,width:S.borderW,round:S.round,relief:!!S.relief},hang:{type:S.hang,d:S.holeD,wall:S.wall,pos:P.holePos},
  nfc:{on:!!S.nfc,d:S.nfcD,h:S.nfcH,layer:S.layerH,pos:P.nfcPos||null},
  layers:{style:S.style,base:S.hBase,color:S.hColor,extra:S.hExtra},minLine:S.thicken?S.minLine:0,colors:P.colors,baseSlot:P.baseSlot,borderSlot:P.borderSlot}}
 function doDesign(){
@@ -2594,16 +2635,18 @@ function renderColors(){
  const has=!!(AN&&AN.palette.length&&P);
  $('#ll-nocolors').hidden=has;$('#ll-picks').hidden=!has;$('#ll-colhint').hidden=!has;
  if(!has){$('#ll-filsum').textContent='';return}
- const nm=names(),tot=AN.palette.reduce((a,c)=>a+c.count,0),maxSlot=Math.max(8,S.maxFil,...Object.keys(P.slots).map(Number));
+ const nm=names(),tot=AN.palette.reduce((a,c)=>a+c.count,0);
  AN.palette.forEach((c,i)=>{const ch=P.colors[i],hex=P.slots[ch.slot];
   const row=document.createElement('div');row.className='crow';
-  let opts='';for(let s=1;s<=maxSlot;s++)opts+='<option value="'+s+'"'+(s===ch.slot?' selected':'')+'>'+s+'</option>';
+  let opts='';for(let s=1;s<=Math.max(S.maxFil,ch.slot);s++)opts+='<option value="'+s+'"'+(s===ch.slot?' selected':'')+'>'+s+'</option>';
   row.innerHTML='<label class="sw" style="--c:'+hex+'" title="Cambiar el color"><input type="color" value="'+hex+'" aria-label="Color de '+esc(nm[i])+'"></label>'+
    '<div class="cn"><b>'+esc(nm[i])+'</b><small>'+Math.max(1,Math.round(c.count/tot*100))+' % del dibujo</small></div>'+
    '<label class="fil">Filamento<select aria-label="Filamento de '+esc(nm[i])+'">'+opts+'</select></label>'+
    '<div class="seg sm" role="group" aria-label="Cómo se imprime '+esc(nm[i])+'">'+Object.keys(MODES).map(m=>'<button type="button" data-v="'+m+'" aria-pressed="'+(ch.mode===m)+'"'+(m==='quitar'?' title="No se imprime arriba: ahí se ve la base"':m==='alto'?' title="Sale más alto que lo demás"':'')+'>'+MODES[m]+'</button>').join('')+'</div>';
   row.querySelector('input[type=color]').addEventListener('input',e=>{P.slots[ch.slot]=e.target.value;recolor()});
-  row.querySelector('select').addEventListener('change',e=>{const s=+e.target.value;if(!P.slots[s])P.slots[s]=P.slots[ch.slot];ch.slot=s;renderColors();schedule(1)});
+  row.querySelector('select').addEventListener('change',e=>{const s=+e.target.value;
+   const others=new Set(P.colors.filter(c=>c!==ch).map(c=>c.slot).concat([P.baseSlot,P.borderSlot]));if(!P.slots[s]||!others.has(s))P.slots[s]=P.slots[ch.slot];
+   ch.slot=s;P.autoMerged=0;renderColors();schedule(1)});
   row.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;ch.mode=b.dataset.v;renderColors();sync();schedule(1)});
   box.appendChild(row)});
  renderPicks();renderFilSum();
@@ -2621,12 +2664,13 @@ function renderPicks(){
    b.addEventListener('click',()=>{P[key]=s;renderColors();schedule(1)});el.appendChild(b)}
   const add=document.createElement('label');add.className='dot add';add.title='Otro color para '+label;
   add.innerHTML='+<input type="color" value="'+(key==='baseSlot'?'#1d1d1b':'#ffffff')+'" aria-label="Otro color para '+label+'">';
-  add.querySelector('input').addEventListener('change',e=>{const hex=e.target.value;let s=nearSlot(hex,0.02);if(!s){s=freeSlot();P.slots[s]=hex}P[key]=s;renderColors();schedule(1)});
+  add.querySelector('input').addEventListener('change',e=>{const hex=e.target.value;let s=nearSlot(hex,0.02);if(!s){s=freeSlot();P.slots[s]=hex}P[key]=s;fitSlots();renderColors();schedule(1)});
   el.appendChild(add)}
 }
 function renderFilSum(){
  const el=$('#ll-filsum');if(!P){el.textContent='';return}const n=D&&D.slots?D.slots.length:usedSlots().size;
- el.textContent='Usas '+n+(n===1?' filamento':' filamentos')+' de los '+S.maxFil+' de tu impresora.'+(n>S.maxFil?' Son demasiados: junta colores (mismo número de filamento) o baja «Colores del dibujo».':'');
+ el.textContent='Usas '+n+(n===1?' filamento':' filamentos')+' de los '+S.maxFil+' de tu impresora.'+(n>S.maxFil?' Son demasiados: junta colores (mismo número de filamento) o baja «Colores del dibujo».':
+  P.autoMerged>0?' Los colores que no alcanzaban se pasaron al filamento más parecido (mira el número de cada uno); cámbialo si quieres.':'');
  el.classList.toggle('over',n>S.maxFil);
 }
 

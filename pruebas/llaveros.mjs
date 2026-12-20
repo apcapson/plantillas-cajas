@@ -63,6 +63,38 @@ ok(K.DEF.nfc.d===25.6&&K.DEF.nfc.h===0.6,'el hueco del NFC debe venir de 25.6 mm
  const chico=mk(30,0.2);ok(!chico.nfc&&chico.warnings.some(w=>/no cabe/.test(w)),'NFC: en 30 mm debía avisar que no cabe');
  const delgado=mk(50,0.2,1.0);ok(!delgado.nfc&&delgado.warnings.some(w=>/delgada/.test(w)),'NFC: con base de 1 mm debía avisar que está delgada');}
 
+// sin huecos: con menos colores que los que trae el dibujo, todo lo que es dibujo queda de algún color (el más parecido)
+{const rayas=(x,y)=>{const X=x-200,Y=y-150;if(Math.abs(X)>150||Math.abs(Y)>100)return[255,255,255];
+  if(x===120||x===200||x===280||y===150)return[15,15,15];                        // líneas de 1 pixel entre colores
+  if((x-60)**2+(y-70)**2<5)return[150,40,200];                                     // puntito morado chiquito
+  return x<120?[220,30,40]:x<200?[250,200,20]:x<280?[40,90,220]:[30,160,70]};
+ const a2=K.analyze(img(400,300,rayas),{colors:3,removeBg:true});
+ const U=K._.union,Df=K._.diff;
+ for(const on of[true,false]){const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.border.on=on;cfg.hang.type='ninguno';
+  cfg.colors=a2.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=1;cfg.borderSlot=a2.palette.length+1;
+  const D=K.design(a2,cfg),m=new Uint8Array(a2.w*a2.h);for(let i=0;i<m.length;i++)if(a2.labels[i]>=0)m[i]=1;
+  const bw=a2.box.x1-a2.box.x0,bh=a2.box.y1-a2.box.y0,cx=a2.box.x0+bw/2,cy=a2.box.y0+bh/2,sc=D.scale,fp=[];
+  for(const L of K.traceMask(m,a2.w,a2.h,a2.box).map(L=>K.simplifyLoop(L,0.3))){const q=[];for(let i=0;i<L.length;i+=2)q.push({X:Math.round((L[i]-cx)*sc*1000),Y:Math.round(-(L[i+1]-cy)*sc*1000)});fp.push(q)}
+  let reg=[];for(const r of D.top.regions)reg=U(reg,r);
+  const hueco=K.areaMM(Df(U(fp,null,ctx.ClipperLib.PolyFillType.pftEvenOdd),reg));
+  ok(a2.palette.length===3,'rayas: debían salir 3 colores y salieron '+a2.palette.length);
+  ok(hueco<0.01,'rayas'+(on?'':' sin borde')+': quedaron '+hueco.toFixed(3)+' mm² de dibujo sin color');
+  console.log('Sin huecos'+(on?'':' (sin borde)')+':',a2.palette.map(c=>c.name).join(', '),'· dibujo sin color:',hueco.toFixed(3),'mm²')}}
+
+// sin reborde: la orilla se queda en la base y el logo sobresale; abajo (dos caras) queda plano
+{for(const style of['una','reflejo']){const mk=relief=>{const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.layers.style=style;cfg.border.relief=relief;
+   cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');return K.design(an,cfg)};
+  const D0=mk(false),D1=mk(true),M1=K.meshes(D1);let bad=0;for(const v of M1)bad+=K.checkManifold(v.mesh).bad;
+  const base1=D1.vols.find(v=>v.role==='base'),top=D1.vols.filter(v=>v.z0>=base1.z1-1e-6);let ta=0;for(const v of top)ta+=v.area;
+  ok(bad===0,'sin reborde '+style+': hay piezas abiertas');
+  ok(!D1.vols.some(v=>v.name.includes('Borde')),'sin reborde '+style+': no debía imprimirse el borde');
+  ok(Math.abs(K.areaMM(D1.outline)-K.areaMM(D0.outline))<0.01,'sin reborde '+style+': la orilla de la base debía quedar igual');
+  ok(ta<base1.area-50,'sin reborde '+style+': el logo debía quedar más chico que la base para sobresalir');
+  if(style!=='una'){const bot=D1.vols.filter(v=>v.z0<1e-6);let ba=0;for(const v of bot)ba+=v.area;
+   ok(Math.abs(ba-base1.area)<0.05,'sin reborde '+style+': la cara de abajo debía quedar plana y completa');
+   ok(bot.filter(v=>v.role==='borde').every(v=>v.slot===slot('Negro')),'sin reborde '+style+': abajo la orilla va del color de la base')}
+  console.log('Sin reborde ('+style+'):',D1.vols.length,'piezas · logo',Math.round(ta),'mm² sobre una base de',Math.round(base1.area),'mm²')}}
+
 // el 3MF: cada pieza con su filamento y el zip bien formado
 {const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');
  const D=K.design(an,cfg),M=K.meshes(D),parts=M.map(v=>({name:v.name,slot:v.slot,mesh:v.mesh}));
