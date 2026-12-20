@@ -1,0 +1,68 @@
+// Prueba rápida del programa de llaveros, sin navegador.
+// Uso (desde la carpeta del repositorio):  node llaveros/pruebas/prueba.mjs
+// Saca el código de llaveros/index.html, arma un logo de prueba en todas las variantes
+// y revisa que las piezas salgan cerradas (imprimibles) y que el 3MF traiga cada pieza en su filamento.
+import fs from 'node:fs'; import vm from 'node:vm'; import zlib from 'node:zlib';
+import path from 'node:path'; import {fileURLToPath} from 'node:url';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const html=fs.readFileSync(path.join(here,'..','index.html'),'utf8');
+const script=id=>{const m=html.match(new RegExp('<script id="'+id+'">([\\s\\S]*?)</script>'));if(!m)throw new Error('falta <script id="'+id+'">');return m[1]};
+const ctx={console,TextEncoder,TextDecoder,Blob,Response,CompressionStream,Math,Date,setTimeout};
+ctx.window=ctx;ctx.globalThis=ctx;ctx.document={};ctx.navigator={userAgent:'Mozilla/5.0 Chrome/120',appName:'Netscape'};
+vm.createContext(ctx);
+for(const id of['lib-clipper','lib-earcut','core'])vm.runInContext(script(id),ctx,{filename:id});
+const K=ctx.Llavero;
+
+let fails=0;const ok=(cond,msg)=>{if(!cond){fails++;console.log('  FALLA:',msg)}};
+
+// logo de prueba: fondo blanco, círculo rojo con contorno negro y una barra blanca adentro (con suavizado en las orillas)
+function img(w,h,fn){const d=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=fn(x,y),i=(y*w+x)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}return{width:w,height:h,data:d}}
+function logo(x,y){const acc=[0,0,0];for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){const X=x+(sx+.5)/3,Y=y+(sy+.5)/3,r=Math.hypot(X-200,Y-150);let c=[255,255,255];
+ if(r<110)c=[20,20,20];if(r<100)c=[220,30,40];if(r<100&&Math.abs(Y-150)<15&&Math.abs(X-200)<60)c=[255,255,255];for(let k=0;k<3;k++)acc[k]+=c[k]}return acc.map(v=>Math.round(v/9))}
+
+const an=K.analyze(img(400,300,logo),{colors:4,removeBg:true});
+const names=an.palette.map(c=>c.name);
+console.log('Colores encontrados:',names.join(', '),'· fondo:',an.bgKind);
+ok(an.bgKind==='color','el fondo blanco se debió quitar');
+ok(names.length===3&&['Rojo','Negro','Blanco'].every(n=>names.includes(n)),'debían salir Rojo, Negro y Blanco (las orillas suavizadas no cuentan como color)');
+
+const slot=n=>names.indexOf(n)+1;
+for(const style of['una','reflejo','doble'])for(const hang of['agujero','oreja','ninguno'])for(const quitar of[false,true]){
+ const cfg=JSON.parse(JSON.stringify(K.DEF));
+ cfg.layers.style=style;cfg.hang.type=hang;
+ cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:quitar&&c.name==='Negro'?'quitar':c.name==='Rojo'?'alto':'normal'}));
+ cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');
+ const D=K.design(an,cfg),tag=style+'/'+hang+(quitar?'/quitar':'');
+ if(D.error){ok(false,tag+': '+D.error);continue}
+ const M=K.meshes(D);let bad=0;for(const v of M)bad+=K.checkManifold(v.mesh).bad;
+ ok(bad===0,tag+': hay piezas abiertas ('+bad+' orillas)');
+ ok(Math.abs(Math.max(D.dims.w,D.dims.h)-cfg.size)<1.5||hang==='oreja','%s: el tamaño no es el pedido'.replace('%s',tag));
+ const t=(style==='una'?0:cfg.layers.color)+cfg.layers.base+cfg.layers.color+cfg.layers.extra;
+ ok(Math.abs(D.dims.t-t)<1e-6,tag+': grosor '+D.dims.t+' y debía ser '+t);
+ if(quitar)ok(!M.some(v=>v.role==='color'&&v.name==='Negro'),tag+': «Quitar» dejó el negro arriba');
+ console.log(' ',tag.padEnd(24),fmt(D.dims.w),'×',fmt(D.dims.h),'×',fmt(D.dims.t),'mm ·',M.length,'piezas ·',bad?'ABIERTAS':'cerradas');
+}
+function fmt(v){return v.toFixed(1)}
+
+// el 3MF: cada pieza con su filamento y el zip bien formado
+{const cfg=JSON.parse(JSON.stringify(K.DEF));cfg.colors=an.palette.map((c,i)=>({slot:i+1,mode:'normal'}));cfg.baseSlot=slot('Negro');cfg.borderSlot=slot('Blanco');
+ const D=K.design(an,cfg),M=K.meshes(D),parts=M.map(v=>({name:v.name,slot:v.slot,mesh:v.mesh}));
+ const objs=[{name:'a',cx:50,cy:50,parts},{name:'b',cx:110,cy:50,parts}];
+ const files=K.files3MF(objs,{title:'prueba'});
+ const byName=Object.fromEntries(files.map(f=>[f.name,typeof f.data==='string'?f.data:new TextDecoder().decode(f.data)]));
+ for(const n of['[Content_Types].xml','_rels/.rels','3D/3dmodel.model','3D/_rels/3dmodel.model.rels','Metadata/model_settings.config','3D/Objects/object_1.model','3D/Objects/object_2.model'])ok(n in byName,'falta '+n+' en el 3MF');
+ const conf=byName['Metadata/model_settings.config']||'';
+ const ex=[...conf.matchAll(/<part id="\d+"[^>]*>[\s\S]*?key="extruder" value="(\d+)"/g)].map(m=>+m[1]);
+ ok(ex.length===parts.length*2,'el 3MF debía traer '+parts.length*2+' piezas con filamento y trae '+ex.length);
+ ok(ex.slice(0,parts.length).every((e,i)=>e===parts[i].slot),'algún filamento del 3MF no coincide con su pieza');
+ ok(!/colorgroup|basematerials/.test(byName['3D/3dmodel.model']||''),'el 3MF no debe traer colores estándar (Bambu Studio borraría los filamentos)');
+ const zip=Buffer.from(await (await K.zip(files)).arrayBuffer());
+ let off=0,n=0;while(zip.readUInt32LE(off)===0x04034b50){const method=zip.readUInt16LE(off+8),crc=zip.readUInt32LE(off+14),cs=zip.readUInt32LE(off+18),nl=zip.readUInt16LE(off+26),xl=zip.readUInt16LE(off+28);
+  const raw=zip.subarray(off+30+nl+xl,off+30+nl+xl+cs),data=method===8?zlib.inflateRawSync(raw):raw;ok(K.crc32(new Uint8Array(data))===crc,'zip: CRC mal en '+zip.toString('utf8',off+30,off+30+nl));off+=30+nl+xl+cs;n++}
+ ok(n===files.length,'zip: debía traer '+files.length+' archivos y trae '+n);
+ console.log('3MF:',files.length,'archivos,',ex.length,'piezas con filamento, zip de',zip.length,'bytes');
+ const stl=K.stl(M[0].mesh);ok(stl.byteLength===84+50*M[0].mesh.idx.length/3,'el STL no tiene el tamaño correcto');}
+
+console.log(fails?'\n'+fails+' cosa(s) fallaron.':'\nTodo bien.');
+process.exit(fails?1:0);
