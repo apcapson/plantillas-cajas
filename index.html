@@ -280,6 +280,11 @@ input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;curs
    <div class="row"><span>Esquina</span><div class="seg" data-k="burstPos" style="flex:1"><button type="button" data-v="izq">Izquierda</button><button type="button" data-v="der">Derecha</button></div></div>
    <div class="colors"><label>Relleno<input type="color" data-k="burstC1"></label><label>Letras<input type="color" data-k="burstC2"></label></div>
   </div>
+  <label class="chk"><input type="checkbox" data-k="ono"> Onomatopeya de cómic junto al nombre (sale sobre la ventana)</label>
+  <div id="onow">
+   <label class="row col"><span>Texto de la onomatopeya</span><input type="text" data-k="onoText" maxlength="12" placeholder="¡PUF!"></label>
+   <div class="colors"><label>Letras<input type="color" data-k="onoC1"></label><label>Nube<input type="color" data-k="onoC2"></label></div>
+  </div>
   <label class="chk"><input type="checkbox" data-k="holo"> Efecto holográfico (brillo tornasol en franjas y etiquetas)</label>
  </section>
  <section class="grp"><h2><b>9</b>Varias cajas con nombres</h2>
@@ -648,7 +653,7 @@ const DEF={model:'solapas',dims:{},paper:'carta',gsm:250,parts:'3',join:true,mar
  pics:[],picSeq:0,charSticker:true,charStkColor:'#ffffff',charShadow:true,
  style:'sencillo',num:'6',cAcc:'#2b2160',cInk:'#ffffff',cWin:'#ffffff',
  logo:null,logoOrig:null,logoW:0,logoH:0,logoBg:false,logoTol:40,lFront:false,lBack:true,lSide:false,lTop:false,lBottom:true,logoPos:'abajo-der',logoSize:.2,logoPlate:false,logoColor:'auto',logoAlpha:true,logoOff:false,
- burst:'ninguna',burstText:'¡Edición especial!',burstC1:'#ffd23f',burstC2:'#d1105a',burstPos:'der',holo:false,multi:false,names:'',autoNum:false};
+ burst:'ninguna',burstText:'¡Edición especial!',burstC1:'#ffd23f',burstC2:'#d1105a',burstPos:'der',ono:false,onoText:'¡PUF!',onoC1:'#ffd23f',onoC2:'#ffffff',holo:false,multi:false,names:'',autoNum:false};
 const KEY='plantillas-cajas-v1';
 const MYLOGO=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -891,21 +896,35 @@ function poseBox(f,W){const uw=f.uw,g=W.m*.25,left=W.pose==='L',edge=left?W.x:W.
  return{bx:left?edge-o:edge+o-bw,by:W.y+W.h+W.m*.25-bh,bw,bh}}
 function poseSVG(f,W,uid,pre){const ps=posePlaces();if(!ps.length||!W||!W.pose)return'';const B=poseBox(f,W);return drawPlaces(ps,B.bx,B.by,B.bw,B.bh,uid+'po',f,pre,1,.45)}
 /* silueta del personaje (un poco más gruesa y suavizada) para la línea de corte y la vista 3D; c = K negro, W blanco, R contorno */
-function poseSil(f,W,pre,c){const ps=posePlaces();if(!ps.length||!W||!W.pose)return'';const B=poseBox(f,W);
+function poseSil(f,W,pre,c){if(!W)return'';const ps=W.pose?posePlaces():[],og=f.role==='front'?onoGeo(f):null;if(!ps.length&&!og)return'';const B=ps.length?poseBox(f,W):null;
  return ps.map(q=>{const pic=picOf(q);if(!pic)return'';const cx=B.bx+B.bw/2+q.x*B.bw*.45,cy=B.by+B.bh/2+q.y*B.bh*.45,sc=Math.min(B.bw*q.k/pic.w,B.bh*q.k/pic.h),rot=+q.r||0;
-  return`<g filter="url(#${pre}pz${c})"><use href="#${pre}chr${pic.id}" transform="translate(${r2(cx)} ${r2(cy)})${rot?` rotate(${rot})`:''} scale(${(q.f?-sc:sc).toFixed(6)} ${sc.toFixed(6)}) translate(${r2(-pic.w/2)} ${r2(-pic.h/2)})"/></g>`}).join('')}
-function poseDefs(pre){if(!posePlaces().length)return'';const ls=lineStyle(),sh=`<feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="a"/><feGaussianBlur in="a" stdDeviation="1" result="b"/><feComponentTransfer in="b" result="sh"><feFuncA type="linear" slope="12" intercept="-5"/></feComponentTransfer>`,fl=(id,body)=>`<filter id="${pre}pz${id}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">${sh}${body}</filter>`;
+  return`<g filter="url(#${pre}pz${c})"><use href="#${pre}chr${pic.id}" transform="translate(${r2(cx)} ${r2(cy)})${rot?` rotate(${rot})`:''} scale(${(q.f?-sc:sc).toFixed(6)} ${sc.toFixed(6)}) translate(${r2(-pic.w/2)} ${r2(-pic.h/2)})"/></g>`}).join('')+(og?`<g filter="url(#${pre}pz${c})">${og.cloud}</g>`:'')}
+function poseDefs(pre){if(!posePlaces().length&&!onoOn())return'';const ls=lineStyle(),sh=`<feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="a"/><feGaussianBlur in="a" stdDeviation="1" result="b"/><feComponentTransfer in="b" result="sh"><feFuncA type="linear" slope="12" intercept="-5"/></feComponentTransfer>`,fl=(id,body)=>`<filter id="${pre}pz${id}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">${sh}${body}</filter>`;
  return fl('K','<feFlood flood-color="#000"/><feComposite in2="sh" operator="in"/>')+fl('W','<feFlood flood-color="#fff"/><feComposite in2="sh" operator="in"/>')
   +fl('R',`<feMorphology in="sh" operator="erode" radius="${ls.cw}" result="e"/><feComposite in="sh" in2="e" operator="out" result="r"/><feFlood flood-color="${ls.cut}"/><feComposite in2="r" operator="in"/>`)}
 /* en la hoja: la orilla de la ventana se borra donde está el personaje y en su lugar se corta alrededor de él */
-function poseCut(pc,id,pre,ls){if(S.model!=='figura'||!pc.holes.length||!posePlaces().length)return'';const f=pc.faces.find(x=>x.role==='front');if(!f)return'';const W=figWin(f);if(!W||!W.pose)return'';
+function poseCut(pc,id,pre,ls){if(S.model!=='figura'||!pc.holes.length||!(posePlaces().length||onoOn()))return'';const f=pc.faces.find(x=>x.role==='front');if(!f)return'';const W=figWin(f);if(!W||!poseSil(f,W,pre,'K'))return'';
  const b=pc.bb,bx=`x="${r2(b.x-10)}" y="${r2(b.y-10)}" width="${r2(b.w+20)}" height="${r2(b.h+20)}"`,hd=Dp(pc.holes,true),
   sil=c=>`<g transform="translate(${r2(f.cx)} ${r2(f.cy)}) rotate(${f.rot})"><g clip-path="url(#${id}fz)">${poseSil(f,W,pre,c)}</g></g>`;
  return`<clipPath id="${id}fz"><rect x="${r2(-f.uw/2)}" y="${r2(-f.uh/2)}" width="${r2(f.uw)}" height="${r2(f.uh)}"/></clipPath><clipPath id="${id}hz"><path d="${hd}"/></clipPath>`
   +`<mask id="${id}hm" maskUnits="userSpaceOnUse" ${bx}><rect ${bx} fill="#fff"/>${sil('K')}</mask>`
   +`<path d="${hd}" fill="none" stroke="${ls.cut}" stroke-width="${ls.cw}" stroke-linejoin="round" stroke-linecap="round" mask="url(#${id}hm)"/><g clip-path="url(#${id}hz)">${sil('R')}</g>`}
+/* Onomatopeya de cómic: nube con letras gruesas, junto al nombre; en la caja de figura se sale sobre la ventana y el corte la rodea */
+const onoOn=()=>!!S.ono&&!!String(S.onoText||'').trim();
+function onoSide(f){const W=winFor(f);if(W&&W.pose)return W.pose==='L'?1:-1;if(S.model==='figura'&&W){const{R,L}=figWrap();return L&&!R?-1:1}return S.burst!=='ninguna'&&S.burstPos==='der'?-1:1}
+function onoGeo(f){if(!onoOn()||f.role!=='front')return null;const uw=f.uw,uh=f.uh;if(Math.min(uw,uh)<18)return null;
+ const W=winFor(f),coll=S.style==='coleccion',side=onoSide(f),t=String(S.onoText).trim();let R=Math.min(uw*.15,uh*.12,26);
+ let cy=coll?-uh/2+(W?W.hb:uh*.15)+R*.15:W?W.y+R*.1:-uh/2+uh*.2;
+ if(W&&!W.fig){const lo=W.y-.8,hi=-uh/2+.8;if(cy+R*.85>lo)cy=lo-R*.85;if(cy-R*.85<hi){R=Math.max(3,(lo-hi)/1.7);cy=(lo+hi)/2}}
+ const rx=R*1.25,ry=R*.85,cx=side*(uw/2-rx*1.03),rot=-10,n=11,rad=Math.PI/180,pt=i=>{const a=(i*360/n-90)*rad,k=i%2?.94:1;return[cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k]};
+ let d='M'+pt(0).map(r2).join(' ');for(let i=1;i<=n;i++){const a=pt(i-1),b=pt(i%n),rb=Math.hypot(b[0]-a[0],b[1]-a[1])*.62;d+=`A${r2(rb)} ${r2(rb)} 0 0 1 ${r2(b[0])} ${r2(b[1])}`}d+='Z';
+ const tf=`rotate(${rot} ${r2(cx)} ${r2(cy)})`,dk='#1b1b1b',fs=Math.min(rx*1.5/measure(t,BF),ry*1.1);
+ const svg=`<g transform="${tf}"><path d="${d}" fill="${dk}" transform="translate(${r2(R*.08)} ${r2(R*.1)})"/><path d="${d}" fill="${S.onoC2}" stroke="${dk}" stroke-width="${r2(R*.055)}" stroke-linejoin="round"/></g>`;
+ const th=rot*rad,ops=[{t,x:cx+fs*.07,y:cy+fs*.08,fs,fill:dk,stroke:dk,font:BF,rot},{t,x:cx,y:cy,fs,fill:S.onoC1,stroke:dk,font:BF,rot}];
+ return{cx,cy,rx,ry,R,side,svg,ops,cloud:`<g transform="${tf}"><path d="${d}" transform="translate(${r2(R*.08)} ${r2(R*.1)})"/><path d="${d}"/></g>`}}
 function figSpot(f){const uw=f.uw,uh=f.uh,Fw=winFor(f);if(!Fw)return null;const lS=Fw.x+uw/2,rS=uw/2-(Fw.x+Fw.w);let sx=rS>lS?1:-1,sw=Math.max(lS,rS);
  if(Fw.pose){sx=Fw.pose==='L'?1:-1;sw=sx>0?rS:lS}
+ if(onoOn()){sx=-onoSide(f);sw=sx>0?rS:lS}
  return sw>=10?{sx,Rl:sw/2.2,band:false}:{sx,Rl:uh*.09,band:true}}
 function winFrame(W,c,cut,uid){const sw=W.m*.35,E=cut?{...W,x:W.x-sw/2,y:W.y-sw/2,w:W.w+sw,h:W.h+sw,r:W.r+sw/2}:W;const o=`<path d="${pathD(winPts(E))}" fill="none" stroke="${c}" stroke-width="${r2(sw)}"/>`;return W.fig&&uid?`<g clip-path="url(#${uid}wf)">${o}</g>`:o}
 function charSVG(maxW,maxH,cx,cy,uid,f,pre,rot=0,flip=false,pic){
@@ -979,9 +998,10 @@ function collDeco(f,pre,uid){
   if(cut&&W.fig)svg+=poseSVG(f,W,uid,pre);
   if(pos==='centro'){const L=logoFit(W.w*Math.min(.9,k*1.6),W.h*k*.6);lsvg=logoAt(L,0,W.y+W.h-L.h/2-W.m*.6,pre,S.cWin)}
   if(num){let R=Math.min(uw,uh)*.1,cx=W.x+W.w-R*.85,cy=W.y+R*.85;
-   if(cut){R=Math.min(R,hb*.4);const bs=W.fig&&S.burst!=='ninguna'&&String(S.burstText||'').trim()?figSpot(f):null;let rt=!(lb&&lb.top&&lb.right);if(bs&&(bs.band||S.burst==='liston'))rt=bs.sx<0;cx=rt?uw/2-W.m*.6-R:-uw/2+W.m*.6+R;cy=-uh/2+hb/2;take(bT,cx-R,cx+R)}
+   if(cut){R=Math.min(R,hb*.4);const bs=W.fig&&S.burst!=='ninguna'&&String(S.burstText||'').trim()?figSpot(f):null,og=onoGeo(f);let rt=!(lb&&lb.top&&lb.right);if(bs&&(bs.band||S.burst==='liston'))rt=bs.sx<0;if(og)rt=og.side<0;cx=rt?uw/2-W.m*.6-R:-uw/2+W.m*.6+R;cy=-uh/2+hb/2;take(bT,cx-R,cx+R)}
    svg+=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(R*.12)}"/>`;ops.push({t:num,x:cx,y:cy,fs:fitT(num,R*1.3,R*1.05),fill:Ac})}
  }
+ if(f.role==='front'){const og=onoGeo(f);if(og&&og.cy-og.ry<-uh/2+hb)take(bT,og.cx-og.rx*1.08,og.cx+og.rx*1.08)}
  const se=String(S.serie||'').trim();
  if(t1&&se){ops.push({t:t1,x:mid(bT),y:-uh/2+hb*.4,fs:fitT(t1,wid(bT),hb*.5),fill:In});ops.push({t:se.toUpperCase(),x:mid(bT),y:-uh/2+hb*.8,fs:fitT(se.toUpperCase(),wid(bT)*.9,hb*.2),fill:In})}
  else if(t1)ops.push({t:t1,x:mid(bT),y:-uh/2+hb/2,fs:fitT(t1,wid(bT),hb*.68),fill:In});
@@ -1011,9 +1031,9 @@ function burstDeco(f,pre){const t=String(S.burstText||'').trim(),uw=f.uw,uh=f.uh
  const ir=R*(S.burst==='circulo'?.72:S.burst==='globo'?.8:.66),wm=Math.max(...lines.map(x=>measure(x,BF))),lh=1.08,fs=Math.min(ir*1.75/wm,ir*1.5/(lines.length*lh)),th=rot*Math.PI/180;
  const ops=lines.map((l,i)=>{const dy=(i-(lines.length-1)/2)*fs*lh;return{t:l,x:cx-Math.sin(th)*dy,y:cy+Math.cos(th)*dy,fs,fill:c2,font:BF,rot}});
  return{svg:`<g fill="${c1}" stroke="${c2}" stroke-width="${r2(R*.05)}" stroke-linejoin="round">${shp}</g>${hol(shp)}${ring}`,ops}}
-function faceDeco(f,pre,uid){const d=faceDeco0(f,pre,uid);
- if(S.burst==='ninguna'||!(f.role==='front'||(S.model==='tapa'&&f.role==='lid')))return d;
- const b=burstDeco(f,pre);if(!b)return d;return{svg:(d?d.svg:'')+b.svg,ops:[...(d?d.ops:[]),...b.ops]}}
+function faceDeco(f,pre,uid){let d=faceDeco0(f,pre,uid);const add=b=>{if(b)d={svg:(d?d.svg:'')+b.svg,ops:[...(d?d.ops:[]),...b.ops]}};
+ if(S.burst!=='ninguna'&&(f.role==='front'||(S.model==='tapa'&&f.role==='lid')))add(burstDeco(f,pre));
+ add(onoGeo(f));return d}
 function faceDeco0(f,pre,uid){
  if(S.style==='coleccion'&&['front','back','side','lid','roof'].includes(f.role))return collDeco(f,pre,uid);
  let svg='',ops=[];
@@ -1023,7 +1043,8 @@ function faceDeco0(f,pre,uid){
  if(f.role==='side'){const W=winFor(f);if(W)return{svg:winInside(W,uid,f,pre)+winFrame(W,S.tColor,true,uid),ops:[]}}
  if(f.role==='front'&&winOn()){const W=winFor(f),c=S.tColor,st=S.tStrokeOn?S.tStroke:null,t1=S.t1.trim(),t2=S.t2.trim(),tH=W.y+f.uh/2,bH=f.uh/2-W.y-W.h;
   svg=winInside(W,uid,f,pre)+winFrame(W,c,true,uid)+(W.fig?poseSVG(f,W,uid,pre):'');
-  if(t1&&tH>4)ops.push({t:t1,x:0,y:-f.uh/2+tH/2,fs:fitT(t1,f.uw*.86,tH*.62),fill:c,stroke:st});
+  let nx0=-f.uw*.43,nx1=f.uw*.43;{const og=onoGeo(f);if(og&&og.cy-og.ry<W.y){if(og.side>0)nx1=Math.min(nx1,og.cx-og.rx*1.08);else nx0=Math.max(nx0,og.cx+og.rx*1.08)}}
+  if(t1&&tH>4)ops.push({t:t1,x:(nx0+nx1)/2,y:-f.uh/2+tH/2,fs:fitT(t1,Math.max(4,nx1-nx0),tH*.62),fill:c,stroke:st});
   if(t2&&bH>4)ops.push({t:t2,x:0,y:f.uh/2-bH/2,fs:fitT(t2,f.uw*.86,bH*.5),fill:c,stroke:st});
   return{svg,ops}}
  const ps=placesFor(f);if(ps.length&&Math.min(f.uw,f.uh)>=10)svg+=drawPlaces(ps,-f.uw/2,-f.uh/2,f.uw,f.uh,uid,f,pre,.9,.4);
@@ -1100,7 +1121,7 @@ function render3D(){
   const sh=it.sh!=null?it.sh:Math.abs(it.yaw||0)===90?.13:Math.abs(it.yaw||0)===180?.06:0;
   let inner='';
   if(f){const Wv=real?winFor(f):null;if(Wv){const W=Wv,d=pathD(winPts(W).map(([x,y])=>[x+f.cx,y+f.cy])),id='m3d'+ix,bx=`x="${r2(f.cx-f.uw)}" y="${r2(f.cy-f.uh)}" width="${r2(f.uw*2)}" height="${r2(f.uh*2)}"`;
-    const ps=f.role==='front'&&W.pose?c=>`<g transform="translate(${r2(f.cx)} ${r2(f.cy)})">${poseSil(f,W,'v',c)}</g>`:null;
+    const ps=f.role==='front'&&W.fig&&(W.pose||onoOn())?c=>`<g transform="translate(${r2(f.cx)} ${r2(f.cy)})">${poseSil(f,W,'v',c)}</g>`:null;
     inner=vsvg(f,nid,u=>`<defs><mask id="${id}" maskUnits="userSpaceOnUse" ${bx}><rect ${bx} fill="#fff"/><path d="${d}" fill="#000"/>${ps?ps('W'):''}</mask>${ps?`<mask id="${id}c" maskUnits="userSpaceOnUse" ${bx}><rect ${bx} fill="#000"/><path d="${d}" fill="#fff"/>${ps('K')}</mask>`:`<clipPath id="${id}c"><path d="${d}"/></clipPath>`}</defs><g mask="url(#${id})">${u}</g><g ${ps?'mask':'clip-path'}="url(#${id}c)"><path d="${d}" fill="#cfe6f5" fill-opacity=".1"/><g transform="translate(${r2(f.cx)} ${r2(f.cy)})" fill="#fff" opacity=".3">${glare(W)}</g></g>`)}
    else inner=vsvg(f,nid,u=>u)}
   const bk=f&&bd&&f.role==='back'?vsvg(bd,'fondo',u=>u):'';
@@ -1160,7 +1181,7 @@ function render(){
  if(np>nets.length)st.push(S.model==='tapa'?'Pega cada pared suelta con su pestaña por dentro, sobre el fondo o la tapa.':'Une las partes en orden: la pestaña de cada parte va por dentro, debajo del borde de la siguiente.');
  st.push(...md.steps.filter(x=>(S.hole||!/agujeros/.test(x))&&!/acetato/.test(x)));
  if(all.some(pc=>pc.fixedName))st.push('Las tapas que salen sueltas se pegan con su pestaña por dentro de la caja, en el borde que dice la pestaña.');
- if(winOn())st.push(S.model==='figura'?'La ventana es un solo hueco que da la vuelta por la esquina: recórtalo con cúter y regla (ahí no se marca doblez). Pega por dentro una mica o acetato doblado en la esquina, un poco más grande que el hueco, con cinta doble cara.'+(posePlaces().length?' Tu personaje sobresale sobre la ventana: al recortar, sigue la línea alrededor de él para que quede pegado a la orilla. La mica va por dentro, detrás de él.':''):sideWin()?'Recorta los huecos de las ventanas (frente y lados) con cúter y regla. Pega el plástico transparente por dentro, un poco más grande que cada hueco, con cinta doble cara.':'Recorta el hueco de la ventana con cúter y regla. Pega el plástico transparente por dentro, un poco más grande que el hueco, con cinta doble cara.');
+ if(winOn())st.push(S.model==='figura'?'La ventana es un solo hueco que da la vuelta por la esquina: recórtalo con cúter y regla (ahí no se marca doblez). Pega por dentro una mica o acetato doblado en la esquina, un poco más grande que el hueco, con cinta doble cara.'+(posePlaces().length?' Tu personaje sobresale sobre la ventana: al recortar, sigue la línea alrededor de él para que quede pegado a la orilla. La mica va por dentro, detrás de él.':'')+(onoOn()?' La nube de la onomatopeya también se sale sobre la ventana: recórtala por su orilla igual que al personaje.':''):sideWin()?'Recorta los huecos de las ventanas (frente y lados) con cúter y regla. Pega el plástico transparente por dentro, un poco más grande que cada hueco, con cinta doble cara.':'Recorta el hueco de la ventana con cúter y regla. Pega el plástico transparente por dentro, un poco más grande que el hueco, con cinta doble cara.');
  if(realOn()){if(S.backdrop)st.push('Pega el fondo interior en la pared de atrás, por dentro, con el dibujo viendo hacia la ventana.');st.push('Mete tu muñeco antes de cerrar. Si se mueve, pégale la base con un cuadrito de cinta doble cara o de foami.')}
  if(insertOn())st.push('Antes de cerrar, mete la tarjeta interior pegada a la pared de atrás, con el dibujo viendo hacia la ventana.');
  $('#steps').innerHTML='<h3>Cómo armarla</h3>'+st.map(x=>`<li>${esc(x)}</li>`).join('');
@@ -1205,7 +1226,7 @@ function sync(){
  {const fg=S.model==='figura';$('#wrapw').style.display=fg?'':'none';$('#shapew').style.display=fg?'none':'';$('#sidesw').style.display=fg?'none':''}
  $('#winhint').textContent=rl?'Tu muñeco va adentro y se ve por la ventana. Mídelo y pon medidas un poco más grandes que él. El fondo decorado se imprime aparte y se pega por dentro, atrás; ahí también puedes poner fotos (lugar “Fondo de adentro”).':'Se imprime una tarjeta que va pegada a la pared de atrás y se ve por la ventana. Lo que pongas en “Frente” en tu personaje sale en esa tarjeta.';
  dollUI();
- $('#burstw').style.display=S.burst==='ninguna'?'none':'';$('#multiw').style.display=S.multi?'':'none';$('#autonumw').style.display=S.style==='coleccion'?'':'none';
+ $('#burstw').style.display=S.burst==='ninguna'?'none':'';$('#onow').style.display=S.ono?'':'none';$('#multiw').style.display=S.multi?'':'none';$('#autonumw').style.display=S.style==='coleccion'?'':'none';
  {const nn=multiNames().length;$('#multihint').textContent=nn?`${nn} ${nn===1?'caja':'cajas'}. Cada una sale con su nombre en lugar del texto principal; en el PDF se acomodan juntas para gastar menos hojas. La vista 3D muestra la primera.`:'Escribe los nombres, uno por renglón (hasta 40).'}
  histUI();
  for(const[b,v]of[['#cropl',S.logo],['#cropi',S.img]])$(b).style.display=v?'':'none';
@@ -1449,7 +1470,7 @@ $('#rand').addEventListener('click',()=>{const pick=a=>a[Math.floor(Math.random(
  Object.assign(S,th[1]);S.pat=Math.random()<.9?pick(pats):'ninguno';S.patAng=pick([0,0,0,15,30,45,90]);S.patSize=Math.round(10+Math.random()*12);if(S.style==='sencillo')S.badge=pick(['circulo','ovalo','rectangulo','banderin']);
  loadFont();patsUI();sync();schedule();save();toast(`Al azar: colores “${th[0]}” con patrón “${PATS[S.pat]||'Liso'}”. Si no te gusta, dale Deshacer o vuelve a tocar.`)});
 /* ---------- guardar / abrir diseño ---------- */
-const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/,TXTK=new Set(['t1','t2','num','names','burstText','serie','frase']);
+const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/,TXTK=new Set(['t1','t2','num','names','burstText','serie','frase','onoText']);
 function cleanCrop(c){if(!c||typeof c!=='object')return null;const n=v=>clamp(+v||0,0,1);return{x:n(c.x),y:n(c.y),w:n(c.w)||1,h:n(c.h)||1,sh:SHAPED[c.sh]?c.sh:'rect'}}
 function cleanState(o){const T={};
  for(const k in DEF){if(!(k in o))continue;const d=DEF[k],v=o[k];
