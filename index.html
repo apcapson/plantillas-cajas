@@ -531,9 +531,9 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
   <label class="chk"><input type="checkbox" data-lk="nfc"> Dejar un hueco adentro para meter un NFC</label>
   <div id="ll-nfcw">
    <div class="row"><span>Diámetro del hueco</span><div class="u" data-u="mm"><input type="number" data-lk="nfcD" min="5" max="80" step="0.1"></div></div>
-   <div class="row"><span>Alto del hueco</span><div class="u" data-u="mm"><input type="number" data-lk="nfcH" min="0.2" max="5" step="0.1"></div></div>
+   <div class="row"><span>Fondo del hueco</span><div class="u" data-u="mm"><input type="number" data-lk="nfcH" min="0.2" max="5" step="0.1"></div></div>
    <div class="row col"><span>Altura de capa con la que vas a imprimir</span><div class="seg" data-lk="layerH"><button type="button" data-v="0.08">0.08</button><button type="button" data-v="0.12">0.12</button><button type="button" data-v="0.16">0.16</button><button type="button" data-v="0.2">0.20</button><button type="button" data-v="0.24">0.24</button><button type="button" data-v="0.28">0.28</button></div></div>
-   <p class="hint">Mide tu NFC y déjale unas décimas de más: uno de 25 mm entra bien en un hueco de 25.6 mm. El hueco queda cerrado; la impresora se pausa para que lo metas. Para moverlo, arrástralo en la vista «De frente». <button type="button" class="btn sm" id="ll-nfcreset">Regresarlo a su lugar</button></p>
+   <p class="hint">Mide tu NFC y déjale unas décimas de más: uno de 25 mm entra bien en un hueco de 25.6 mm, y uno delgadito cabe en 0.6 mm de fondo. El hueco queda cerrado; la impresora se pausa para que lo metas. Para moverlo, arrástralo en la vista «De frente». <button type="button" class="btn sm" id="ll-nfcreset">Regresarlo a su lugar</button></p>
    <p class="nfcinfo" id="ll-nfcinfo" hidden></p>
   </div>
  </section>
@@ -2155,7 +2155,7 @@ function topPoint(p){let best=null,bs=-Infinity;for(const q of p||[])for(const v
 /* ---------- diseño: de la imagen analizada a las piezas por color y altura ---------- */
 const DEF={size:50,border:{on:true,width:3,round:2},hang:{type:'agujero',d:4,wall:2,pos:null},
  layers:{style:'una',base:2.8,color:0.8,extra:0.6},minLine:0.4,colors:[],baseSlot:1,borderSlot:2,
- nfc:{on:false,d:25.6,h:1.2,layer:0.2,first:0.2,wall:1.2,pos:null}};
+ nfc:{on:false,d:25.6,h:0.6,layer:0.2,first:0.2,wall:1.2,pos:null}};
 
 const fmtN=v=>String(Math.round(v*100)/100);
 /* Lugar para un círculo de radio r dentro de A (polígonos ya encogidos): el punto más adentro, o el más cercano al que pidió la persona. */
@@ -2418,7 +2418,7 @@ const PRINTERS=[
  {id:'creator5',name:'Flashforge Creator 5',w:256,h:256,fil:4},
  {id:'otra',name:'Otra impresora',w:220,h:220,fil:4}];
 const DEF={colors:4,removeBg:true,bgTol:9,size:50,border:true,borderW:3,round:2,thicken:true,minLine:0.4,hang:'agujero',holeD:4,wall:2,
- nfc:false,nfcD:25.6,nfcH:1.2,layerH:0.2,
+ nfc:false,nfcD:25.6,nfcH:0.6,layerH:0.2,
  style:'una',hBase:2.8,hColor:0.8,hExtra:0.6,printer:'a1mini',bedW:180,bedH:180,maxFil:4,copies:1,basePref:'auto',borderPref:'auto'};
 const STYLE_KEYS=Object.keys(DEF);
 const ANALYZE_KEYS=new Set(['colors','removeBg','bgTol']),INFO_KEYS=new Set(['printer','bedW','bedH','maxFil','copies']);
