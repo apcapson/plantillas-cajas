@@ -223,7 +223,7 @@ input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;curs
    <div class="row col"><span>Ajusta cada lugar</span></div>
    <p class="hint">Cada lugar es una copia con su propia foto, tamaño, posición y giro. Con “Acomodar” la mueves arrastrándola en grande.</p>
    <div id="places"></div>
-   <div class="acts"><button type="button" id="addplace" class="btn sm">+ Ponerlo en otro lugar</button><button type="button" id="edopen" class="btn sm">Acomodar en grande</button></div>
+   <div class="acts"><button type="button" id="addplace" class="btn sm">+ Ponerlo en otro lugar</button><button type="button" id="edopen" class="btn sm">Acomodar en grande</button><button type="button" id="collarr" class="btn sm">Acomodo de caja de colección</button></div>
    <label class="chk"><input type="checkbox" data-k="charSticker"> Contorno tipo sticker</label>
    <div class="colors" id="stkw"><label>Color del contorno<input type="color" data-k="charStkColor"></label></div>
    <label class="chk"><input type="checkbox" data-k="charShadow"> Sombra suave</label>
@@ -258,6 +258,9 @@ input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;curs
   <label class="row col"><span id="t2l">Texto secundario</span><input type="text" data-k="t2" maxlength="60"></label>
   <div id="collw">
    <label class="row"><span>Número</span><input type="text" data-k="num" maxlength="4" style="max-width:120px"></label>
+   <label class="row col"><span>Línea de serie (sale arriba, debajo del nombre)</span><input type="text" data-k="serie" maxlength="40"></label>
+   <label class="chk"><input type="checkbox" data-k="ficha"> Ficha atrás, como tarjeta de colección (nombre, serie, número y frase)</label>
+   <label class="row col" id="frasew"><span>Frase de la ficha</span><input type="text" data-k="frase" maxlength="60"></label>
    <div class="colors"><label>Franjas<input type="color" data-k="cAcc"></label><label>Letras<input type="color" data-k="cInk"></label><label>Ventana<input type="color" data-k="cWin"></label></div>
   </div>
   <p class="hint">Vienen textos de ejemplo: cámbialos o bórralos.</p>
@@ -636,7 +639,7 @@ const DEF={model:'solapas',dims:{},paper:'carta',gsm:250,parts:'3',join:true,mar
  bgMode:'solido',bg:'#ffd3e4',bg2:'#ffffff',pat:'lunares',patColor:'#ffffff',patSize:14,patOp:.85,patAng:0,
  img:null,imgW:0,imgH:0,imgWhere:'frente',imgFit:'cover',imgOp:1,
  t1:'Sofía',t2:'¡Gracias por venir!',font:'Pacifico',tColor:'#b0125b',tStrokeOn:true,tStroke:'#ffffff',tSize:85,tWhere:'frente',tPos:0,badge:'circulo',bColor:'#ffffff',bBorder:'#e0156f',
- guides:'completas',folds:true,bleed:true,hole:true,sheetText:true,window:false,winShape:'rect',winSize:1,winView:'real',winSides:false,winWrap:'der',backdrop:true,dollPic:0,
+ guides:'completas',folds:true,bleed:true,hole:true,sheetText:true,window:false,winShape:'rect',winSize:1,winView:'real',winSides:false,winWrap:'der',serie:'Figura de colección',ficha:false,frase:'¡Hecha a mano con cariño!',backdrop:true,dollPic:0,
  places:[{s:'front',k:1,x:0,y:0,r:0,f:false}],logoCrop:null,imgCrop:null,imgOrig:null,
  pics:[],picSeq:0,charSticker:true,charStkColor:'#ffffff',charShadow:true,
  style:'sencillo',num:'6',cAcc:'#2b2160',cInk:'#ffffff',cWin:'#ffffff',
@@ -926,7 +929,19 @@ function collDeco(f,pre,uid){
   if(t1&&!vert)ops.push({t:t1,x:mid(bB),y:uh/2-hb/2,fs:fitT(t1,wid(bB)*.96,hb*.5),fill:In});
   return{svg:svg+lsvg,ops};
  }
- if(f.role==='back'&&!ch){
+ if(f.role==='back'&&S.ficha){
+  const g=W.m*.6,fw=uw-2*W.m,fh=Math.min(ih*.38,fw*.62),fy=uh/2-hb-g-fh,fx=-fw/2,top=-uh/2+hb+g,ah=fy-g-top,rr=Math.min(fh*.12,3),sw=Math.max(.35,fh*.02);
+  if(ch)svg+=drawPlaces(ps,-uw/2,top,uw,ah,uid,f,pre,.92,.35);
+  else if(num){const R=Math.min(uw*.28,ah*.42);svg+=`<circle cx="0" cy="${r2(top+ah/2)}" r="${r2(R)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(R*.08)}"/>`;ops.push({t:num,x:0,y:top+ah/2,fs:fitT(num,R*1.35,R*1.1),fill:Ac})}
+  svg+=`<rect x="${r2(fx)}" y="${r2(fy)}" width="${r2(fw)}" height="${r2(fh)}" rx="${r2(rr)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(sw)}"/>`+`<rect x="${r2(fx)}" y="${r2(fy)}" width="${r2(fw)}" height="${r2(fh*.3)}" rx="${r2(rr)}" fill="${Ac}"/><rect x="${r2(fx)}" y="${r2(fy+fh*.3-rr)}" width="${r2(fw)}" height="${r2(rr)}" fill="${Ac}"/>`;
+  let tx0=fx+fw*.05,tx1=fx+fw*.95;
+  if(lg&&pos==='centro'){const L=logoFit(fw*.3,fh*.55);lsvg=logoAt(L,fx+fw-fw*.04-L.w/2,fy+fh*.3+(fh*.7)/2,pre,'#ffffff');tx1=fx+fw*.92-L.w}
+  const ttl='FICHA DE COLECCIÓN',l1=t1||'Mi figura',l2=[String(S.serie||'').trim(),num?'N.º '+num:''].filter(Boolean).join(' · '),l3=String(S.frase||'').trim(),cx=(tx0+tx1)/2,tw=tx1-tx0,dk='#3a3340';
+  ops.push({t:ttl,x:fx+fw/2,y:fy+fh*.15,fs:fitT(ttl,fw*.86,fh*.17),fill:In});
+  const rows=[[l1,.62,Ac],[l2,.46,dk],[l3,.42,dk]].filter(r=>r[0]),sp=fh*.66/(rows.length||1);
+  rows.forEach(([t,h,c],i)=>ops.push({t,x:cx,y:fy+fh*.32+sp*(i+.5),fs:fitT(t,tw,sp*h),fill:c}));
+ }
+ else if(f.role==='back'&&!ch){
   let ny=0,R=Math.min(uw,ih)*.3;
   if(pos==='centro'){if(num){R=Math.min(uw,ih)*.2;ny=-ih*.2;const L=logoFit(uw*Math.min(.85,k*2),ih*.34);lsvg=logoAt(L,0,ih*.23,pre)}else{const L=logoFit(uw*Math.min(.9,k*2.4),ih*Math.min(.8,k*2));lsvg=logoAt(L,0,0,pre)}}
   if(num){svg+=`<circle cx="0" cy="${r2(ny)}" r="${r2(R)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(R*.08)}"/>`;ops.push({t:num,x:0,y:ny,fs:fitT(num,R*1.35,R*1.1),fill:Ac})}
@@ -939,7 +954,10 @@ function collDeco(f,pre,uid){
    if(cut){R=Math.min(R,hb*.4);const rt=!(lb&&lb.top&&lb.right);cx=rt?uw/2-W.m*.6-R:-uw/2+W.m*.6+R;cy=-uh/2+hb/2;take(bT,cx-R,cx+R)}
    svg+=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(R*.12)}"/>`;ops.push({t:num,x:cx,y:cy,fs:fitT(num,R*1.3,R*1.05),fill:Ac})}
  }
- if(t1)ops.push({t:t1,x:mid(bT),y:-uh/2+hb/2,fs:fitT(t1,wid(bT),hb*.68),fill:In});
+ const se=String(S.serie||'').trim();
+ if(t1&&se){ops.push({t:t1,x:mid(bT),y:-uh/2+hb*.4,fs:fitT(t1,wid(bT),hb*.5),fill:In});ops.push({t:se.toUpperCase(),x:mid(bT),y:-uh/2+hb*.8,fs:fitT(se.toUpperCase(),wid(bT)*.9,hb*.2),fill:In})}
+ else if(t1)ops.push({t:t1,x:mid(bT),y:-uh/2+hb/2,fs:fitT(t1,wid(bT),hb*.68),fill:In});
+ else if(se)ops.push({t:se.toUpperCase(),x:mid(bT),y:-uh/2+hb/2,fs:fitT(se.toUpperCase(),wid(bT)*.9,hb*.3),fill:In});
  if(t2)ops.push({t:t2,x:mid(bB),y:uh/2-hb/2,fs:fitT(t2,wid(bB),hb*.55),fill:In});
  return{svg:svg+lsvg,ops};
 }
@@ -1153,7 +1171,7 @@ function sync(){
  $('#imgopts').style.display=S.img?'':'none';$('#rmimg').style.display=S.img?'':'none';
  const th=$('#thumb');th.style.display=S.img?'block':'none';if(S.img&&th.src!==IMGURL)th.src=IMGURL||S.img;
  $('#print').style.display=inFrame?'none':'';
- $('#charopts').style.display=readyPics().length?'':'none';$('#cfl').textContent=S.pics.length?'+ Agregar otra foto':'Subir foto del personaje';
+ $('#charopts').style.display=readyPics().length?'':'none';$('#collarr').style.display=S.model==='figura'||S.model==='coleccion'?'':'none';$('#frasew').style.display=S.ficha?'':'none';$('#cfl').textContent=S.pics.length?'+ Agregar otra foto':'Subir foto del personaje';
  $('#winopts').style.display=S.window?'':'none';const rl=S.winView!=='foto';$('#realopts').style.display=rl?'':'none';
  {const fg=S.model==='figura';$('#wrapw').style.display=fg?'':'none';$('#shapew').style.display=fg?'none':'';$('#sidesw').style.display=fg?'none':''}
  $('#winhint').textContent=rl?'Tu muñeco va adentro y se ve por la ventana. Mídelo y pon medidas un poco más grandes que él. El fondo decorado se imprime aparte y se pega por dentro, atrás; ahí también puedes poner fotos (lugar “Fondo de adentro”).':'Se imprime una tarjeta que va pegada a la pared de atrás y se ve por la ventana. Lo que pongas en “Frente” en tu personaje sale en esa tarjeta.';
@@ -1304,7 +1322,7 @@ function initUI(){
  modelUI();patsUI();sync();
 }
 syncPURL();initUI();setImgURL();setLogoURL();galUI();placesUI(true);
-$('#models').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.model=b.dataset.v;if(S.model==='coleccion'||S.model==='figura')S.style='coleccion';if(S.model==='figura')S.window=true;S.tWhere=MODEL().where[0];if(S.imgWhere!=='fondo')S.imgWhere=MODEL().where[0];modelUI();sync();schedule();save()});
+$('#models').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.model=b.dataset.v;if(S.model==='coleccion'||S.model==='figura')S.style='coleccion';if(S.model==='figura'){S.window=true;S.ficha=true}S.tWhere=MODEL().where[0];if(S.imgWhere!=='fondo')S.imgWhere=MODEL().where[0];modelUI();sync();schedule();save()});
 $('#dims').addEventListener('input',e=>{const el=e.target.closest('[data-dim]');if(!el)return;const v=parseFloat(el.value.replace(',','.'));if(v>=+el.min&&v<=+el.max){dimsCM()[el.dataset.dim]=v;schedule();save()}});
 $('#dims').addEventListener('change',e=>{const el=e.target.closest('[data-dim]');if(!el)return;let v=parseFloat(el.value.replace(',','.'));if(!(v>0))v=dimsCM()[el.dataset.dim];v=clamp(v,+el.min,+el.max);el.value=v;dimsCM()[el.dataset.dim]=v;schedule();save()});
 $('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(!b)return;const md=MODEL(),v=md.pre[+b.dataset.pre][1],d=dimsCM();md.dims.forEach(([k],i)=>{if(v[i]!=null)d[k]=v[i]});modelUI();schedule();save()});
@@ -1334,6 +1352,12 @@ $('#places').addEventListener('click',e=>{const pb=e.target.closest('[data-pic]'
  const b=e.target.closest('[data-act]');if(!b)return;const i=+b.closest('.place').dataset.i;
  if(b.dataset.act==='ed')return openEd(i);
  if(b.dataset.act==='del')S.places.splice(i,1);else S.places.splice(i+1,0,{...S.places[i],x:clamp(S.places[i].x+.5,-1,1)});placesUI(true);schedule();save()});
+$('#collarr').addEventListener('click',()=>{const ps=readyPics();if(!ps.length)return;const id=i=>(ps[i]||ps[0]).id,L=[];
+ if(AVS.has('front')&&!realOn())L.push({s:'front',k:1,x:0,y:0,p:id(0)});
+ if(AVS.has('back'))L.push({s:'back',k:1,x:0,y:0,p:id(0)});
+ for(const k of['left','right'])if(AVS.has(k))L.push({s:k,k:.95,x:0,y:0,p:id(1)});
+ if(AVS.has('top'))L.push({s:'top',k:.9,x:0,y:0,p:id(2)});
+ if(!L.length)return;S.places=L.map(q=>({r:0,f:false,...q}));placesUI(true);schedule();save();toast('Listo: tu personaje quedó en '+[...new Set(L.map(q=>SLOTN[q.s].toLowerCase()))].join(', '))});
 $('#addplace').addEventListener('click',()=>{S.places=S.places||[];const lp=S.places[S.places.length-1];S.places.push({s:nextSlot(),k:1,x:0,y:0,r:0,f:false,p:lp?lp.p||0:0});placesUI(true);schedule();save()});
 $('#edopen').addEventListener('click',()=>openEd(-1));
 $('#cfile').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';addChars(fs)});
@@ -1374,7 +1398,7 @@ $('#ed').addEventListener('keydown',e=>{if(!ED)return;if(e.key==='Escape'){e.pre
 $('#lfile').addEventListener('change',e=>{takePic('logo',e.target.files[0]);e.target.value=''});
 $('#rmlogo').addEventListener('click',()=>{S.logo=S.logoOrig=S.logoCrop=null;S.logoOff=true;S.logoW=S.logoH=0;setLogoURL();save();sync();schedule()});
 $('#rmimg').addEventListener('click',()=>{S.img=S.imgOrig=S.imgCrop=null;S.imgW=S.imgH=0;setImgURL();save();sync();schedule()});
-$('#reset').addEventListener('click',()=>{const m=S.model,keep=Object.fromEntries(Object.entries(S).filter(([k])=>/^logo|^l[A-Z]/.test(k)));S={...clone(DEF),...keep};S.model=m;if(m==='figura')S.window=true;if(m==='coleccion'||m==='figura')S.style='coleccion';setImgURL();syncPURL();save();initUI();galUI();placesUI(true);loadFont();schedule();toast('Diseño restablecido')});
+$('#reset').addEventListener('click',()=>{const m=S.model,keep=Object.fromEntries(Object.entries(S).filter(([k])=>/^logo|^l[A-Z]/.test(k)));S={...clone(DEF),...keep};S.model=m;if(m==='figura'){S.window=true;S.ficha=true}if(m==='coleccion'||m==='figura')S.style='coleccion';setImgURL();syncPURL();save();initUI();galUI();placesUI(true);loadFont();schedule();toast('Diseño restablecido')});
 ['dragover','drop'].forEach(t=>$('#stage').addEventListener(t,e=>{e.preventDefault();if(t==='drop'&&e.dataTransfer.files.length)addChars(e.dataTransfer.files)}));
 
 /* ---------- deshacer / rehacer ---------- */
@@ -1395,7 +1419,7 @@ $('#rand').addEventListener('click',()=>{const pick=a=>a[Math.floor(Math.random(
  Object.assign(S,th[1]);S.pat=Math.random()<.9?pick(pats):'ninguno';S.patAng=pick([0,0,0,15,30,45,90]);S.patSize=Math.round(10+Math.random()*12);if(S.style==='sencillo')S.badge=pick(['circulo','ovalo','rectangulo','banderin']);
  loadFont();patsUI();sync();schedule();save();toast(`Al azar: colores “${th[0]}” con patrón “${PATS[S.pat]||'Liso'}”. Si no te gusta, dale Deshacer o vuelve a tocar.`)});
 /* ---------- guardar / abrir diseño ---------- */
-const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/,TXTK=new Set(['t1','t2','num','names','burstText']);
+const IMGRE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/,TXTK=new Set(['t1','t2','num','names','burstText','serie','frase']);
 function cleanCrop(c){if(!c||typeof c!=='object')return null;const n=v=>clamp(+v||0,0,1);return{x:n(c.x),y:n(c.y),w:n(c.w)||1,h:n(c.h)||1,sh:SHAPED[c.sh]?c.sh:'rect'}}
 function cleanState(o){const T={};
  for(const k in DEF){if(!(k in o))continue;const d=DEF[k],v=o[k];
