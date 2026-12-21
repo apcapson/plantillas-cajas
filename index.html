@@ -313,6 +313,7 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
      <label class="chk" id="sidesw"><input type="checkbox" data-k="winSides"> Ventanas también en los lados</label>
      <label class="chk"><input type="checkbox" data-k="backdrop"> Fondo decorado adentro, en la pared de atrás</label>
      <div class="pp" id="dollpp"></div>
+     <label class="row"><span>Alto de tu figura en cm (para verla a escala en 3D; 0 = automático)</span><input type="number" inputmode="decimal" data-k="dollH" min="0" max="40" step="0.5" style="max-width:90px"></label>
     </div>
     <p class="hint" id="winhint"></p>
    </div>
@@ -385,6 +386,8 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
    <label class="row col"><span>Línea de serie (sale arriba, debajo del nombre)</span><input type="text" data-k="serie" maxlength="40"></label>
    <label class="chk"><input type="checkbox" data-k="ficha"> Ficha atrás, como tarjeta de colección (nombre, serie, número y frase)</label>
    <label class="row col" id="frasew"><span>Frase de la ficha</span><input type="text" data-k="frase" maxlength="60"></label>
+   <label class="row"><span>Grosor de las franjas</span><input type="range" data-k="bandH" min=".07" max=".2" step=".01"></label>
+   <p class="hint">Si tu figura casi llena la caja, hazlas más delgadas: la ventana crece y se le ve completa.</p>
    <div class="colors"><label>Franjas<input type="color" data-k="cAcc"></label><label>Letras<input type="color" data-k="cInk"></label><label>Ventana<input type="color" data-k="cWin"></label></div>
   </div>
   <p class="hint">Vienen textos de ejemplo: cámbialos o bórralos.</p>
@@ -752,7 +755,9 @@ const ICONS={
  coleccion:'M8 13h23v30H8z M31 13l8-5v30l-8 5 M8 13l8-5h23 M12 19h15v17H12z M8 39h23',
  figura:'M8 13h23v30H8z M31 13l8-5v30l-8 5 M8 13l8-5h23 M31 20H14v16h17 M31 20l5-3v16l-5 3'};
 function roundRect(x,y,w,h,r){const o=[],c=[[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]];for(const[cx,cy,a0]of c)for(let i=0;i<=6;i++){const a=(a0+i*15)*Math.PI/180;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o}
-function winRect(uw,uh){const m=Math.min(uw,uh)*.06,hb=uh*.15,k=clamp(+S.winSize||1,.4,1),w=(uw-2*m)*k,h=(uh-2*hb-1.4*m)*k;return{x:-w/2,y:-h/2,w,h,r:Math.min(uw,uh)*.05,m,hb}}
+/* grosor de las franjas de arriba y abajo (estilo colección); más delgadas = ventana más alta */
+const BH=()=>clamp(+S.bandH||.15,.07,.2);
+function winRect(uw,uh){const m=Math.min(uw,uh)*.06,hb=uh*BH(),k=clamp(+S.winSize||1,.4,1),w=(uw-2*m)*k,h=(uh-2*hb-1.4*m)*k;return{x:-w/2,y:-h/2,w,h,r:Math.min(uw,uh)*.05,m,hb}}
 const WINMODELS=new Set(['solapas','coleccion','figura','leche','petalo','bolsa']),winOn=()=>!!S.window&&WINMODELS.has(S.model),insertOn=()=>winOn()&&S.winView==='foto';
 function winPts(W){if(W.fig)return roundRect(W.x,W.y,W.w,W.h,W.r);const sh=S.winShape||'rect',p=[];
  if(sh==='ovalo'){for(let i=0;i<72;i++){const a=i/72*2*Math.PI;p.push([W.x+W.w/2+Math.cos(a)*W.w/2,W.y+W.h/2+Math.sin(a)*W.h/2])}return p}
@@ -773,7 +778,7 @@ function figWrap(){const w=S.winWrap;return{R:w==='der'||w==='ambos',L:w==='izq'
 /* Personaje que sobresale: se monta sobre la orilla donde empieza la ventana y el corte lo rodea, así queda pegado al borde y sale sobre la mica. */
 const poseAvail=()=>S.model==='figura'&&winOn()&&S.winWrap!=='ambos';
 const posePlaces=()=>poseAvail()&&readyPics().length?(S.places||[]).filter(q=>q.s==='pose'):[];
-function figHole(L,D,H){const k=clamp(+S.winSize||1,.4,1),h=H*.62*k,fw=L*.78*k,sw=D*.73*k,{R,L:Lw}=figWrap();
+function figHole(L,D,H){const k=clamp(+S.winSize||1,.4,1),h=H*(1-2.5333*BH())*k,fw=L*.78*k,sw=D*.73*k,{R,L:Lw}=figWrap();
  const xa=Lw?-sw:R?L-fw:(L-fw)/2,xb=R?L+sw:Lw?fw:(L+fw)/2;
  return{x:xa,y:(H-h)/2,w:xb-xa,h,r:Math.min(L,H)*.03,pose:posePlaces().length?(Lw?'R':'L'):''}}
 function figBox(p){const{L,W,H}=p,T=clamp(W*.25,8,25),F=clamp(W*.25,5,25);
@@ -867,11 +872,12 @@ const FONTS=[['Pacifico',"'Pacifico',cursive",'400',''],['Lobster',"'Lobster',cu
 const PATS={ninguno:'Liso',lunares:'Lunares',rayas:'Rayas',lineas:'Líneas',cuadros:'Cuadros',tablero:'Tablero',rombos:'Rombos',triangulos:'Triángulos',zigzag:'Zigzag',ondas:'Ondas',
  corazones:'Corazones',estrellas:'Estrellas',flores:'Flores',nubes:'Nubes',globos:'Globos',dulces:'Dulces',huellitas:'Huellitas',confeti:'Confeti',burbujas:'Burbujas',mariposas:'Mariposas',
  trama:'Trama manga',tramadeg:'Trama degradada',enfoque:'Líneas de enfoque',velocidad:'Velocidad',brillos:'Brillitos',sakura:'Sakura',lunas:'Lunas',kawaii:'Kawaii',onigiri:'Onigiri',
- seigaiha:'Olas japonesas',shippo:'Shippo',kikko:'Panal',escamas:'Sirena',boho:'Arcoíris boho',libreta:'Libreta',puntitos:'Puntitos'};
+ seigaiha:'Olas japonesas',shippo:'Shippo',kikko:'Panal',escamas:'Sirena',boho:'Arcoíris boho',libreta:'Libreta',puntitos:'Puntitos',precaucion:'Cinta de precaución',ladrillos:'Ladrillos',placa:'Placa de acero'};
 const PGROUPS=[['Básicos',['ninguno','lunares','rayas','lineas','cuadros','tablero','rombos','triangulos','zigzag','ondas']],
  ['Divertidos',['corazones','estrellas','flores','nubes','globos','dulces','huellitas','confeti','burbujas','mariposas']],
  ['Anime y manga',['trama','tramadeg','enfoque','velocidad','brillos','sakura','lunas','kawaii','onigiri']],
- ['Japonés y estético',['seigaiha','shippo','kikko','escamas','boho','libreta','puntitos']]];
+ ['Japonés y estético',['seigaiha','shippo','kikko','escamas','boho','libreta','puntitos']],
+ ['Obra y chamba',['precaucion','ladrillos','placa']]];
 const EFFECTS=new Set(['tramadeg','enfoque']),EFFR=['front','back','side','lid','roof','bottom','petal','gable','lidwall'];
 const THEMES=[
  ['Rosa fiesta',{bgMode:'solido',bg:'#ffd3e4',pat:'lunares',patColor:'#ffffff',patOp:.85,font:'Pacifico',tColor:'#b0125b',tStroke:'#ffffff',badge:'circulo',bColor:'#ffffff',bBorder:'#e0156f',cAcc:'#2b2160',cInk:'#ffffff',cWin:'#ffffff'}],
@@ -895,6 +901,8 @@ const THEMES=[
  ['Olas japonesas',{bgMode:'solido',bg:'#1d3557',pat:'seigaiha',patColor:'#a8dadc',patOp:.7,patSize:16,font:'Playfair Display',tColor:'#1d3557',tStroke:'#ffffff',badge:'circulo',bColor:'#f1faee',bBorder:'#e63946',cAcc:'#e63946',cInk:'#f1faee',cWin:'#f1faee'}],
  ['Aesthetic',{bgMode:'solido',bg:'#f3ece2',pat:'libreta',patColor:'#c8b6a2',patOp:.7,patSize:14,font:'Playfair Display',tColor:'#6b4f3a',tStroke:'#ffffff',badge:'rectangulo',bColor:'#fffaf3',bBorder:'#a68a6d',cAcc:'#8a6f55',cInk:'#fffaf3',cWin:'#fffaf3'}],
  ['Boho',{bgMode:'solido',bg:'#fbe8d8',pat:'boho',patColor:'#d9895b',patOp:.7,patSize:20,font:'Amatic SC',tColor:'#8c4a2f',tStroke:'#ffffff',badge:'ovalo',bColor:'#fff6ee',bBorder:'#d9895b',cAcc:'#b5653f',cInk:'#fff6ee',cWin:'#fff6ee'}],
+ ['Obra',{bgMode:'solido',bg:'#ffc20e',pat:'precaucion',patColor:'#1a1a1a',patOp:.92,patSize:18,font:'Bebas Neue',tColor:'#1a1a1a',tStroke:'#ffc20e',badge:'rectangulo',bColor:'#ffc20e',bBorder:'#1a1a1a',cAcc:'#1a1a1a',cInk:'#ffc20e',cWin:'#ffffff'}],
+ ['Chamba',{bgMode:'solido',bg:'#ff6b1a',pat:'placa',patColor:'#ffffff',patOp:.28,patSize:14,font:'Bebas Neue',tColor:'#ffffff',tStroke:'#1a1a1a',badge:'rectangulo',bColor:'#1a1a1a',bBorder:'#ffd23f',cAcc:'#1a1a1a',cInk:'#ffd23f',cWin:'#ffffff'}],
  ['Superhéroe',{bgMode:'solido',bg:'#1f4fd1',pat:'estrellas',patColor:'#ffd23f',patOp:.8,patSize:18,font:'Bebas Neue',tColor:'#ffd23f',tStroke:'#c1121f',badge:'banderin',bColor:'#c1121f',bBorder:'#ffd23f',cAcc:'#c1121f',cInk:'#ffd23f',cWin:'#eaf1ff'}]];
 const WL={fondo:'Toda la plantilla',frente:'Frente','frente-atras':'Frente y atrás',tapa:'Tapa',todas:'Todas las caras'};
 const ROLES={frente:['front'],'frente-atras':['front','back'],tapa:['lid','roof'],todas:['front','back','side','lid','roof']};
@@ -903,7 +911,7 @@ const DEF={model:'solapas',dims:{},paper:'carta',gsm:250,parts:'3',join:true,mar
  bgMode:'solido',bg:'#ffd3e4',bg2:'#ffffff',pat:'lunares',patColor:'#ffffff',patSize:14,patOp:.85,patAng:0,
  img:null,imgW:0,imgH:0,imgWhere:'frente',imgFit:'cover',imgOp:1,
  t1:'Sofía',t2:'¡Gracias por venir!',font:'Pacifico',tColor:'#b0125b',tStrokeOn:true,tStroke:'#ffffff',tSize:85,tWhere:'frente',tPos:0,badge:'circulo',bColor:'#ffffff',bBorder:'#e0156f',
- guides:'completas',folds:true,bleed:true,hole:true,sheetText:true,window:false,winShape:'rect',winSize:1,winView:'real',winSides:false,winWrap:'der',serie:'Figura de colección',ficha:false,frase:'¡Hecha a mano con cariño!',backdrop:true,dollPic:0,
+ guides:'completas',folds:true,bleed:true,hole:true,sheetText:true,window:false,winShape:'rect',winSize:1,winView:'real',winSides:false,winWrap:'der',serie:'Figura de colección',bandH:.15,dollH:0,ficha:false,frase:'¡Hecha a mano con cariño!',backdrop:true,dollPic:0,
  places:[{s:'front',k:1,x:0,y:0,r:0,f:false}],logoCrop:null,imgCrop:null,imgOrig:null,
  pics:[],picSeq:0,charSticker:true,charStkColor:'#ffffff',charShadow:true,
  style:'sencillo',num:'6',cAcc:'#2b2160',cInk:'#ffffff',cWin:'#ffffff',
@@ -1021,7 +1029,10 @@ const onigiri=(x,y,r,c)=>{const n=shade(c,.72);return rot(x,y,0,`<path d="M0 ${r
 const arch=(x,y,r,c)=>[[1,1],[.66,.7],[.32,.45]].map(([k,o])=>`<path d="M${r2(x-r*k)} ${r2(y)}A${r2(r*k)} ${r2(r*k)} 0 0 1 ${r2(x+r*k)} ${r2(y)}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${r2(r*.24)}"/>`).join('');
 function patDef(id,name,s,c,ang=S.patAng||0){
  const T={lunares:()=>`<circle cx="${s*.25}" cy="${s*.25}" r="${s*.13}" fill="${c}"/><circle cx="${s*.75}" cy="${s*.75}" r="${s*.13}" fill="${c}"/>`,
-  rayas:()=>`<rect width="${s*.42}" height="${s}" fill="${c}"/>`,lineas:()=>`<rect width="${s*.28}" height="${s}" fill="${c}"/>`,
+  rayas:()=>`<rect width="${s*.42}" height="${s}" fill="${c}"/>`,
+  precaucion:()=>`<polygon points="${P([[0,0],[s/2,0],[0,s/2]])}" fill="${c}"/><polygon points="${P([[s,0],[s,s/2],[s/2,s],[0,s]])}" fill="${c}"/>`,
+  ladrillos:()=>`<path d="M0 ${r2(s*.02)}H${s}M0 ${r2(s/2)}H${s}M${r2(s*.25)} 0V${r2(s/2)}M${r2(s*.75)} ${r2(s/2)}V${s}" fill="none" stroke="${c}" stroke-width="${r2(s*.05)}"/>`,
+  placa:()=>{const g=(x,y,a)=>`<rect x="${r2(x-s*.16)}" y="${r2(y-s*.045)}" width="${r2(s*.32)}" height="${r2(s*.09)}" rx="${r2(s*.045)}" fill="${c}" transform="rotate(${a} ${r2(x)} ${r2(y)})"/>`;return g(s*.25,s*.25,45)+g(s*.75,s*.25,-45)+g(s*.25,s*.75,-45)+g(s*.75,s*.75,45)},lineas:()=>`<rect width="${s*.28}" height="${s}" fill="${c}"/>`,
   cuadros:()=>`<rect width="${s/2}" height="${s}" fill="${c}" fill-opacity=".55"/><rect width="${s}" height="${s/2}" fill="${c}" fill-opacity=".55"/>`,
   zigzag:()=>`<path d="M${-s*.1} ${s*.7}L${s/2} ${s*.3}L${s*1.1} ${s*.7}" fill="none" stroke="${c}" stroke-width="${s*.13}"/>`,
   corazones:()=>heart(s*.25,s*.27,s*.32,c)+heart(s*.75,s*.77,s*.32,c),estrellas:()=>star(s*.25,s*.25,s*.17,c)+star(s*.75,s*.75,s*.17,c),
@@ -1125,7 +1136,7 @@ const sideOn=k=>S.model==='figura'?winOn()&&figWrap()[k==='left'?'L':'R']:sideWi
 const winBlocked=k=>(k==='front'&&realOn())||((k==='right'||k==='left')&&sideOn(k));
 function figWin(f){const sl=f.role==='front'?'front':faceSlot(f),{R,L:Lw}=figWrap();if(!(sl==='front'||(sl==='right'&&R)||(sl==='left'&&Lw)))return null;
  const p=dimsMM(),Q=figHole(p.L,p.W,p.H),ox=sl==='front'?p.L/2:sl==='right'?p.L+p.W/2:-p.W/2;
- return{x:Q.x-ox,y:Q.y-p.H/2,w:Q.w,h:Q.h,r:Q.r,m:Math.min(f.uw,f.uh)*.06,hb:f.uh*.15,fig:1,pose:sl==='front'?Q.pose:''}}
+ return{x:Q.x-ox,y:Q.y-p.H/2,w:Q.w,h:Q.h,r:Q.r,m:Math.min(f.uw,f.uh)*.06,hb:f.uh*BH(),fig:1,pose:sl==='front'?Q.pose:''}}
 const winFor=f=>{if(!winOn())return null;if(S.model==='figura')return f.role==='front'||f.role==='side'?figWin(f):null;if(f.role==='front')return winRect(f.uw,f.uh);if(f.role==='side'&&sideWin())return winRect(f.uw,f.uh);return null};
 const clipW=(W,f)=>{const x0=Math.max(W.x,-f.uw/2),x1=Math.min(W.x+W.w,f.uw/2);return{...W,x:x0,w:Math.max(1,x1-x0)}};
 const readyPics=()=>(S.pics||[]).filter(q=>q.d&&q.w>0&&q.h>0);
@@ -1147,8 +1158,12 @@ function winInside(W,uid,f,pre){const d=pathD(winPts(W)),hl=glare(W);
  else{const fs=r2(clamp(W.w*.11,2.6,4.2));o+=`<path d="${d}" fill="#fff"/><text x="${r2(W.x+W.w/2)}" y="${r2(W.y+W.h/2+fs*.35)}" font-family="Arial,Helvetica,sans-serif" font-size="${fs}" fill="#9aa3ad" text-anchor="middle">recortar</text>`}
  return o+'</g>'+(W.fig?'</g>':'')}
 function poseBox(f,W){const uw=f.uw,g=W.m*.25,left=W.pose==='L',edge=left?W.x:W.x+W.w,strip=left?edge+uw/2:uw/2-edge,Q=clipW(W,f),pic=picOf(posePlaces()[0]),a=pic?pic.w/pic.h:.7;
- const out=Math.max(2,strip-g),bh=Math.max(6,Math.min(W.h*.8,(out+Q.w*.45)/a)),bw=bh*a,o=Math.min(bw*.5,out);
- return{bx:left?edge-o:edge+o-bw,by:W.y+W.h+W.m*.25-bh,bw,bh}}
+ const out=Math.max(2,strip-g),bh=Math.max(6,Math.min(W.h*.8,(out+Q.w*.45)/a)),bw=bh*a;
+ /* el "Tamaño" de la foto crece desde la esquina (orilla de la caja y franja de abajo), no desde el centro, para que nunca se salga de la cara */
+ const q=posePlaces()[0],k0=q?Math.max(.2,+q.k||1):1,k=Math.min(k0,W.h*.95/bh,(strip+Q.w*.9)/bw),iw=bw*k,ih=bh*k,o=Math.min(iw*.5,out);
+ /* en estilo colección se para sobre la franja de abajo: si la foto es de medio cuerpo, parece que sale de ella */
+ const ix=left?edge-o:edge+o-iw,iy=(S.style==='coleccion'?f.uh/2-W.hb:W.y+W.h+W.m*.25)-ih,s=k/k0;
+ return{bx:ix+iw/2-bw*s/2,by:iy+ih/2-bh*s/2,bw:bw*s,bh:bh*s}}
 function poseSVG(f,W,uid,pre){const ps=posePlaces();if(!ps.length||!W||!W.pose)return'';const B=poseBox(f,W);return drawPlaces(ps,B.bx,B.by,B.bw,B.bh,uid+'po',f,pre,1,.45)}
 /* silueta del personaje (un poco más gruesa y suavizada) para la línea de corte y la vista 3D; c = K negro, W blanco, R contorno */
 function poseSil(f,W,pre,c){if(!W)return'';const ps=W.pose?posePlaces():[],og=f.role==='front'?onoGeo(f):null;if(!ps.length&&!og)return'';const B=ps.length?poseBox(f,W):null;
@@ -1168,8 +1183,10 @@ function poseCut(pc,id,pre,ls){if(S.model!=='figura'||!pc.holes.length||!(posePl
 const onoOn=()=>!!S.ono&&!!String(S.onoText||'').trim();
 function onoSide(f){const W=winFor(f);if(W&&W.pose)return W.pose==='L'?1:-1;if(S.model==='figura'&&W){const{R,L}=figWrap();return L&&!R?-1:1}return S.burst!=='ninguna'&&S.burstPos==='der'?-1:1}
 function onoGeo(f){if(!onoOn()||f.role!=='front')return null;const uw=f.uw,uh=f.uh;if(Math.min(uw,uh)<18)return null;
- const W=winFor(f),coll=S.style==='coleccion',side=onoSide(f),t=String(S.onoText).trim();let R=Math.min(uw*.15,uh*.12,26);
- let cy=coll?-uh/2+(W?W.hb:uh*.15)+R*.15:W?W.y+R*.1:-uh/2+uh*.2;
+ const W=winFor(f),coll=S.style==='coleccion',side=onoSide(f),t=String(S.onoText).trim(),hb=W?W.hb:uh*BH();let R=Math.min(uw*.15,uh*.12,26);
+ /* en colección va sobre la franja del nombre y apenas se asoma a la ventana, para no taparle la cara a la figura */
+ if(coll)R=Math.min(uw*.15,hb*.62/.85,26);
+ let cy=coll?-uh/2+hb*.75:W?W.y+R*.1:-uh/2+uh*.2;
  if(W&&!W.fig){const lo=W.y-.8,hi=-uh/2+.8;if(cy+R*.85>lo)cy=lo-R*.85;if(cy-R*.85<hi){R=Math.max(3,(lo-hi)/1.7);cy=(lo+hi)/2}}
  const rx=R*1.25,ry=R*.85,cx=side*(uw/2-rx*1.03),rot=-10,n=11,rad=Math.PI/180,pt=i=>{const a=(i*360/n-90)*rad,k=i%2?.94:1;return[cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k]};
  let d='M'+pt(0).map(r2).join(' ');for(let i=1;i<=n;i++){const a=pt(i-1),b=pt(i%n),rb=Math.hypot(b[0]-a[0],b[1]-a[1])*.62;d+=`A${r2(rb)} ${r2(rb)} 0 0 1 ${r2(b[0])} ${r2(b[1])}`}d+='Z';
@@ -1272,7 +1289,7 @@ function burstDeco(f,pre){const t=String(S.burstText||'').trim(),uw=f.uw,uh=f.uh
   const fs=Math.min(mt*Math.SQRT2*.8/measure(t,BF),th*.55),poly=`<polygon points="${P(pts)}"/>`;
   return{svg:`<g fill="${c1}">${poly}</g>${hol(poly)}<path d="M${r2(x0-sx*(a+d))} ${r2(y0)}L${r2(x0)} ${r2(y0+a+d)}M${r2(x0-sx*(b-d))} ${r2(y0)}L${r2(x0)} ${r2(y0+b-d)}" stroke="${c2}" stroke-width="${r2(m*.007)}" stroke-dasharray="${r2(m*.022)} ${r2(m*.014)}" fill="none"/>`,
    ops:[{t,x:x0-sx*mt/2,y:y0+mt/2,fs,fill:c2,font:BF,rot:sx*45}]}}
- const R=Math.min(m*.21,Rl),top=S.style==='coleccion'&&!band?uh*.15:0,cx=sx*(uw/2-R*1.06),cy=-uh/2+top+R*1.06,rot=-12;
+ const R=Math.min(m*.21,Rl),top=S.style==='coleccion'&&!band?uh*BH():0,cx=sx*(uw/2-R*1.06),cy=-uh/2+top+R*1.06,rot=-12;
  let shp,ring='';
  if(S.burst==='circulo'){shp=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R)}"/>`;ring=`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(R*.84)}" fill="none" stroke="${c2}" stroke-width="${r2(R*.035)}" stroke-dasharray="${r2(R*.09)} ${r2(R*.06)}"/>`}
  else if(S.burst==='globo'){/* globo de cómic: óvalo con colita que apunta hacia el centro de la cara */
@@ -1384,7 +1401,7 @@ function render3D(){
  let doll='';
  if(real){const fr=items.find(i=>/:front$/.test(i.f));
   if(fr){const L=fr.w,H=fr.h,W=Math.abs(fr.at[2])*2,fy=fr.at[1],pic=S.dollPic===-1?null:picOf({p:S.dollPic}),ar=pic?pic.w/pic.h:.6;
-   let dh=H*.74,dw=dh*ar;if(dw>L*.82){dw=L*.82;dh=dw/ar}
+   let dh=+S.dollH>0?Math.min(+S.dollH*10,H*.98):H*.74,dw=dh*ar;if(dw>L*.82){dw=L*.82;dh=dw/ar}
    const z=-W*.06,pw=dw*s,ph=dh*s,sw=dw*.95*s,sd=W*.32*s,t=`translate3d(0px,${r2((fy-.4)*s)}px,${r2(z*s)}px)`,b=`width:${r2(pw)}px;height:${r2(ph)}px;margin:${r2(-ph)}px 0 0 ${r2(-pw/2)}px;`,
     im=pic?`<img src="${purl(pic)}" alt="" draggable="false">`:`<svg viewBox="0 0 60 100" preserveAspectRatio="xMidYMax meet"><g fill="#2a1830" opacity=".22"><circle cx="30" cy="19" r="15"/><path d="M10 100Q8 44 30 40Q52 44 50 100Z"/></g></svg>`;
    doll=`<div class="f dsh" style="width:${r2(sw)}px;height:${r2(sd)}px;margin:${r2(-sd)}px 0 0 ${r2(-sw/2)}px;transform:translate3d(0px,${r2((fy-.7)*s)}px,${r2((z-W*.16)*s)}px) rotateX(-90deg)"></div><div class="f doll" data-t="${t}" style="${b}transform:${t} rotateY(${-S3D.ry}deg)">${im}</div>`}}
