@@ -26,14 +26,14 @@ if not defined PY (
   pause
   exit /b 1
 )
-%PY% -m venv "%VENV%" || goto :fallo
+if not exist "%VPY%" %PY% -m venv "%VENV%"
+if not exist "%VPY%" goto :fallo
 "%VPY%" -m pip install --disable-pip-version-check -q -r requirements.txt || goto :fallo
 copy /y requirements.txt "%VENV%\listo.txt" >nul
 
 :arrancar
-"%VPY%" servidor.py %*
-echo.
-if not "%CI%"=="true" pause
+rem pythonw = sin ventana: queda en segundo plano, con su iconito junto al reloj
+start "" "%VENV%\Scripts\pythonw.exe" "%~dp0servidor.py" %*
 exit /b
 
 :buscar

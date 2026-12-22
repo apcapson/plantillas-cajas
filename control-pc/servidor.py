@@ -4,10 +4,12 @@ Uso:  python servidor.py              arranca
       python servidor.py --codigo-nuevo   cambia el código (desconecta a todos los celulares)
 """
 import asyncio
+import ctypes
 import hmac
 import io
 import ipaddress
 import json
+import logging
 import os
 import re
 import secrets
@@ -409,7 +411,8 @@ def ips_tailscale(todas):
     exe = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tailscale" / "tailscale.exe"
     if not ts and exe.exists():
         try:
-            r = subprocess.run([str(exe), "ip", "-4"], capture_output=True, text=True, timeout=8)
+            r = subprocess.run([str(exe), "ip", "-4"], capture_output=True, text=True, timeout=8,
+                               creationflags=0x08000000)
             ts = [i for i in r.stdout.split() if r.returncode == 0 and ipaddress.ip_address(i) in TAILSCALE]
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
@@ -462,65 +465,107 @@ h2{{font-size:22px;margin:32px 0 6px}}p{{margin:0 0 8px}}a,summary{{color:#b80d5
     return f
 
 
-PS_ARRANQUE = (
-    "$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
-    "[Environment]::GetFolderPath('Startup')+'\\Mi PC en el iPhone.lnk');"
-    "$s.TargetPath=$env:MIPC_BAT;$s.Arguments='--callado';$s.WorkingDirectory=$env:MIPC_DIR;"
-    "$s.WindowStyle=7;$s.Save()")
+SIN_VENTANA = 0x08000000  # que PowerShell no parpadee en la pantalla
+PS_ACCESO = "$f=[Environment]::GetFolderPath('Startup')+'\\Mi PC en el iPhone.lnk';"
+PS_PONER = PS_ACCESO + (
+    "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($f);"
+    "$s.TargetPath=$env:MIPC_EXE;$s.Arguments=[char]34+$env:MIPC_PY+[char]34+' --callado';"
+    "$s.WorkingDirectory=$env:MIPC_DIR;$s.WindowStyle=1;$s.Save()")
+PS_QUITAR = PS_ACCESO + "if(Test-Path $f){Remove-Item $f}"
+
+
+def sin_arranque():
+    return carpeta_datos() / "sin-arranque.txt"
 
 
 def arrancar_con_windows():
-    """Deja (o actualiza, si moviste la carpeta) el acceso directo que lo abre al entrar a Windows."""
-    if (carpeta_datos() / "sin-arranque.txt").exists():
-        return False
+    """Pone, actualiza (si moviste la carpeta) o quita el acceso directo que lo abre al entrar a Windows."""
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_ARRANQUE],
-                           env={**os.environ, "MIPC_BAT": str(AQUI / "ABRIR.bat"), "MIPC_DIR": str(AQUI)},
-                           capture_output=True, timeout=30)
-        return True if r.returncode == 0 and not r.stderr.strip() else None
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        PS_QUITAR if sin_arranque().exists() else PS_PONER],
+                       env={**os.environ, "MIPC_EXE": str(Path(sys.executable).with_name("pythonw.exe")),
+                            "MIPC_PY": str(AQUI / "servidor.py"), "MIPC_DIR": str(AQUI)},
+                       capture_output=True, timeout=30, creationflags=SIN_VENTANA, check=True)
     except (OSError, subprocess.SubprocessError):
-        return None
+        logging.exception("arranque con Windows")
+
+
+def icono_del_reloj(codigo):
+    """El iconito junto al reloj: es lo único que se ve del programa."""
+    import pystray
+
+    def conectar():
+        webbrowser.open(hoja_conectar(codigo, *direcciones()).as_uri())
+
+    def cambiar_arranque():
+        if sin_arranque().exists():
+            sin_arranque().unlink()
+        else:
+            sin_arranque().write_text("no")
+        arrancar_con_windows()
+
+    def salir(icono):
+        icono.visible = False
+        os._exit(0)
+
+    return pystray.Icon("mipc", Image.open(AQUI / "web" / "icono.png"), "Mi PC en el iPhone: funcionando", pystray.Menu(
+        pystray.MenuItem("Conectar un iPhone (ver QR)", conectar, default=True),
+        pystray.MenuItem("Arrancar con Windows", cambiar_arranque, checked=lambda _: not sin_arranque().exists()),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Apagar", salir)))
+
+
+def avisar(texto):
+    ctypes.windll.user32.MessageBoxW(None, texto, "Mi PC en el iPhone", 0x40 | 0x10000)
 
 
 def main():
     if sys.platform != "win32":
         sys.exit("Este programa es para Windows.")
+    callado, nuevo = "--callado" in sys.argv, "--codigo-nuevo" in sys.argv
+    carpeta_datos().mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(filename=carpeta_datos() / "registro.txt", filemode="w", encoding="utf-8",
+                        level=logging.WARNING, format="%(asctime)s %(message)s")
+    try:
+        prender(callado, nuevo)
+    except Exception:
+        logging.exception("no arrancó")
+        if not callado:
+            avisar(f"No pude arrancar. El detalle quedó en:\n{carpeta_datos() / 'registro.txt'}")
+        os._exit(1)
+
+
+def prender(callado, nuevo):
     from windows_pc import PC
-    arranque = arrancar_con_windows()
-    ts, casa = direcciones()
+    arrancar_con_windows()
     with socket.socket() as s:
         s.settimeout(1)
         if s.connect_ex(("127.0.0.1", PUERTO)) == 0:
-            print("El programa ya está funcionando en otra ventana.")
-            if "--codigo-nuevo" in sys.argv:
-                print("Para cambiar el código, cierra primero esa ventana.")
-            elif "--callado" not in sys.argv:
-                webbrowser.open(hoja_conectar(codigo_guardado(), ts, casa).as_uri())
+            if nuevo:
+                avisar("Para cambiar el código, primero apaga el programa desde su iconito junto al reloj.")
+            elif not callado:
+                webbrowser.open(hoja_conectar(codigo_guardado(), *direcciones()).as_uri())
             return
-    codigo = codigo_guardado("--codigo-nuevo" in sys.argv)
+    codigo = codigo_guardado(nuevo)
     pc = PC()
     pc.no_dormir()
-    hoja = hoja_conectar(codigo, ts, casa)
 
     async def crear():
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                             r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
             docs = Path(os.path.expandvars(winreg.QueryValueEx(k, "Personal")[0]))
-        return Control(pc, codigo, docs / "Impresiones iPhone").app()
+        app = Control(pc, codigo, docs / "Impresiones iPhone").app()
 
-    print("\n  Mi PC en el iPhone está funcionando. Deja esta ventana abierta (la puedes minimizar).\n")
-    print({True: "  Arranca solo con Windows: sí. Para quitarlo, abre QUITAR DEL ARRANQUE.bat.\n",
-           False: "  Arranca solo con Windows: no, tú lo quitaste.\n",
-           None: "  No pude ponerlo en el arranque de Windows.\n"}[arranque])
-    if ts:
-        print(f"  En tu casa y fuera (Tailscale): http://{ts}:{PUERTO}")
-    if casa:
-        print(f"  Solo en tu Wi-Fi: http://{casa}:{PUERTO}")
-    print(f"  Código: {codigo[:5]} {codigo[5:]}\n\n  Para apagarlo, cierra esta ventana.\n")
-    if "--callado" not in sys.argv:
-        webbrowser.open(hoja.as_uri())
+        async def listo(_):
+            icono_del_reloj(codigo).run_detached()
+            if not callado:
+                webbrowser.open(hoja_conectar(codigo, *direcciones()).as_uri())
+        app.on_startup.append(listo)
+        return app
+
     web.run_app(crear(), host="0.0.0.0", port=PUERTO, print=None, access_log=None)
+    os._exit(0)
 
 
 if __name__ == "__main__":

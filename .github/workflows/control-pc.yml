@@ -19,24 +19,13 @@ jobs:
       - name: Abrir con ABRIR.bat y usarlo
         shell: pwsh
         run: |
-          Start-Process cmd -ArgumentList '/c','control-pc\ABRIR.bat --callado > salida.txt 2>&1' -WindowStyle Hidden
+          # sin ventana visible, como al dar doble clic
+          cmd /c control-pc\ABRIR.bat --callado
           $ok=$false
-          foreach($i in 1..120){ try { Invoke-WebRequest http://127.0.0.1:8787/ -UseBasicParsing | Out-Null; $ok=$true; break } catch { Start-Sleep 1 } }
-          Get-Content salida.txt | Select-String -NotMatch 'digo:'
-          if(-not $ok){ $t=(Get-Content salida.txt -Raw) -replace "`r",'' -replace "`n",'%0A'; Write-Output "::error::No arranco: $t"; exit 1 }
+          foreach($i in 1..60){ try { Invoke-WebRequest http://127.0.0.1:8787/ | Out-Null; $ok=$true; break } catch { Start-Sleep 1 } }
+          $reg="$env:LOCALAPPDATA\MiPCenIPhone\registro.txt"
+          if(-not $ok){ $t=(Get-Content $reg -Raw) -replace "`r",'' -replace "`n",'%0A'; Write-Output "::error::No arranco: $t"; exit 1 }
           python pruebas/control_pc_windows.py
-      - name: Arrancar con Windows
-        shell: pwsh
-        run: |
-          $lnk="$([Environment]::GetFolderPath('Startup'))\Mi PC en el iPhone.lnk"
-          function Vivo { try { Invoke-WebRequest http://127.0.0.1:8787/ -TimeoutSec 2 | Out-Null; $true } catch { $false } }
-          if(-not (Test-Path $lnk)){ Write-Output "::error::No se creo el acceso directo"; exit 1 }
-          Get-NetTCPConnection -LocalPort 8787 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
-          Start-Sleep 2
-          if(Vivo){ Write-Output "::error::No se apago"; exit 1 }
-          Start-Process $lnk   # lo mismo que hace Windows al entrar
-          $ok=$false; foreach($i in 1..40){ if(Vivo){$ok=$true;break}; Start-Sleep 1 }
-          if(-not $ok){ Write-Output "::error::El acceso directo no arranco el programa"; exit 1 }
-          cmd /c '"control-pc\QUITAR DEL ARRANQUE.bat"'
-          if(Test-Path $lnk){ Write-Output "::error::No se quito"; exit 1 }
-          Write-Output "ARRANQUE BIEN"
+          if($LASTEXITCODE){ exit 1 }
+      - name: Segundo plano, iconito y arranque
+        run: python pruebas/control_pc_segundo_plano.py

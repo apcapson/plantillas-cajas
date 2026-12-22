@@ -2,3 +2,4 @@ aiohttp==3.14.5
 mss==10.2.0
 Pillow==13.0.0
 segno==1.6.6
+pystray==0.19.5

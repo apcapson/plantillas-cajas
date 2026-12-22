@@ -12,7 +12,11 @@ Desde el iPhone ves tus monitores en vivo, usas el mouse y el teclado, abres pro
 6. Se abre una página con un cuadro QR. Apúntale con la cámara del iPhone y abre el enlace en Safari.
 7. En Safari toca **Compartir → Agregar a inicio**. Te queda como una app. La primera vez que la abras así puede pedirte el código que sale en la PC.
 
-Desde la primera vez que abres ABRIR.bat queda puesto para arrancar solo, minimizado, cada vez que entras a Windows. Si mueves la carpeta, abre ABRIR.bat una vez desde el lugar nuevo. Para que ya no arranque solo, abre **QUITAR DEL ARRANQUE.bat**.
+Desde la primera vez que abres ABRIR.bat queda puesto para arrancar solo, en segundo plano, cada vez que entras a Windows. Si mueves la carpeta, abre ABRIR.bat una vez desde el lugar nuevo. 
+
+## El iconito junto al reloj
+
+El programa no tiene ventana. Solo se ve su iconito morado y rosa junto al reloj (si no aparece, toca la flechita **^**). Con clic derecho puedes ver el QR, quitar o poner **Arrancar con Windows** y **Apagar** el programa. Para volver a prenderlo, abre ABRIR.bat.
 
 ## En casa y fuera de casa
 
@@ -37,7 +41,7 @@ Con dos dedos siempre acercas y mueves la imagen. Al acercar, la PC manda ese pe
 
 ## Seguridad
 
-- Quien tenga el código puede manejar tu PC. Para cambiarlo y sacar a todos, cierra el programa y, en una ventana de comandos dentro de esta carpeta, escribe `ABRIR.bat --codigo-nuevo`.
+- Quien tenga el código puede manejar tu PC. Para cambiarlo y sacar a todos, apaga el programa desde su iconito y, en una ventana de comandos dentro de esta carpeta, escribe `ABRIR.bat --codigo-nuevo`.
 - Solo acepta conexiones de tu red y de Tailscale. A los 8 códigos malos bloquea ese aparato 5 minutos.
 - La dirección de Tailscale va cifrada. La de «solo en tu Wi-Fi» no: déjala para emergencias.
 
