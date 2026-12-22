@@ -424,6 +424,8 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
  </section>
  <section class="grp"><h2><b>10</b>Líneas y detalles</h2>
   <div class="seg" data-k="guides"><button type="button" data-v="completas">Líneas marcadas</button><button type="button" data-v="discretas">Líneas discretas</button></div>
+  <label class="row"><span>Color de las líneas de corte y del contorno de la onomatopeya</span><input type="color" data-k="dark"></label>
+  <p class="hint">Si tu impresora mancha con el negro, ponle un tono oscuro parecido (por ejemplo café o gris muy oscuro).</p>
   <label class="chk"><input type="checkbox" data-k="folds"> Mostrar líneas de doblez</label>
   <label class="chk"><input type="checkbox" data-k="bleed"> Sangrado: el diseño se pasa 1.5 mm de la línea de corte</label>
   <label class="chk" id="holew"><input type="checkbox" data-k="hole"> Agujeros para listón</label>
@@ -916,7 +918,7 @@ const DEF={model:'solapas',dims:{},paper:'carta',gsm:250,parts:'3',join:true,mar
  pics:[],picSeq:0,charSticker:true,charStkColor:'#ffffff',charShadow:true,
  style:'sencillo',num:'6',cAcc:'#2b2160',cInk:'#ffffff',cWin:'#ffffff',
  logo:null,logoOrig:null,logoW:0,logoH:0,logoBg:false,logoTol:40,lFront:false,lBack:true,lSide:false,lTop:false,lBottom:true,logoPos:'abajo-der',logoSize:.2,logoPlate:false,logoColor:'auto',logoAlpha:true,logoOff:false,
- burst:'ninguna',burstText:'¡Edición especial!',burstC1:'#ffd23f',burstC2:'#d1105a',burstPos:'der',ono:false,onoText:'¡PUF!',onoC1:'#ffd23f',onoC2:'#ffffff',holo:false,multi:false,names:'',autoNum:false};
+ burst:'ninguna',burstText:'¡Edición especial!',burstC1:'#ffd23f',burstC2:'#d1105a',burstPos:'der',ono:false,onoText:'¡PUF!',onoC1:'#ffd23f',onoC2:'#ffffff',dark:'#1b1b1b',holo:false,multi:false,names:'',autoNum:false};
 const KEY='plantillas-cajas-v1';
 const MYLOGO=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1190,7 +1192,7 @@ function onoGeo(f){if(!onoOn()||f.role!=='front')return null;const uw=f.uw,uh=f.
  if(W&&!W.fig){const lo=W.y-.8,hi=-uh/2+.8;if(cy+R*.85>lo)cy=lo-R*.85;if(cy-R*.85<hi){R=Math.max(3,(lo-hi)/1.7);cy=(lo+hi)/2}}
  const rx=R*1.25,ry=R*.85,cx=side*(uw/2-rx*1.03),rot=-10,n=11,rad=Math.PI/180,pt=i=>{const a=(i*360/n-90)*rad,k=i%2?.94:1;return[cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k]};
  let d='M'+pt(0).map(r2).join(' ');for(let i=1;i<=n;i++){const a=pt(i-1),b=pt(i%n),rb=Math.hypot(b[0]-a[0],b[1]-a[1])*.62;d+=`A${r2(rb)} ${r2(rb)} 0 0 1 ${r2(b[0])} ${r2(b[1])}`}d+='Z';
- const tf=`rotate(${rot} ${r2(cx)} ${r2(cy)})`,dk='#1b1b1b',fs=Math.min(rx*1.5/measure(t,BF),ry*1.1);
+ const tf=`rotate(${rot} ${r2(cx)} ${r2(cy)})`,dk=S.dark||'#1b1b1b',fs=Math.min(rx*1.5/measure(t,BF),ry*1.1);
  const svg=`<g transform="${tf}"><path d="${d}" fill="${dk}" transform="translate(${r2(R*.08)} ${r2(R*.1)})"/><path d="${d}" fill="${S.onoC2}" stroke="${dk}" stroke-width="${r2(R*.055)}" stroke-linejoin="round"/></g>`;
  const th=rot*rad,ops=[{t,x:cx+fs*.07,y:cy+fs*.08,fs,fill:dk,stroke:dk,font:BF,rot},{t,x:cx,y:cy,fs,fill:S.onoC1,stroke:dk,font:BF,rot}];
  return{cx,cy,rx,ry,R,side,svg,ops,cloud:`<g transform="${tf}"><path d="${d}" transform="translate(${r2(R*.08)} ${r2(R*.1)})"/><path d="${d}"/></g>`}}
@@ -1345,7 +1347,7 @@ function netDefs0(net,pre,withText){const b=net.bb;
 const P=ps=>ps.map(p=>r2(p[0])+','+r2(p[1])).join(' ');
 const Dp=(ls,close)=>ls.map(l=>'M'+l.map(p=>r2(p[0])+' '+r2(p[1])).join('L')+(close?'Z':'')).join('');
 const FA='font-family="Arial,Helvetica,sans-serif"';
-function lineStyle(){return S.guides==='completas'?{cut:'#1b1b1b',cw:.3,fold:'#5a5a5a',fw:.25,dash:'2.4 1.4',lab:1}:{cut:'#8f8f8f',cw:.18,fold:'#ababab',fw:.18,dash:'1.6 1.6',lab:0}}
+function lineStyle(){return S.guides==='completas'?{cut:S.dark||'#1b1b1b',cw:.3,fold:'#5a5a5a',fw:.25,dash:'2.4 1.4',lab:1}:{cut:'#8f8f8f',cw:.18,fold:'#ababab',fw:.18,dash:'1.6 1.6',lab:0}}
 function glueLabel(g){
  const xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),cx=(x0+x1)/2,cy=(y0+y1)/2,vert=y1-y0>x1-x0,len=vert?y1-y0:x1-x0,th=vert?x1-x0:y1-y0,fs=Math.min(2.6,th*.42);
  if(fs<1.3)return'';let t=g.label;if(t.length*fs*.55>len*.8)t='pegar';if(t.length*fs*.55>len*.8)return'';
