@@ -1,0 +1,27 @@
+name: Mi PC en el iPhone
+on:
+  push:
+    paths: ["control-pc/**", "pruebas/*control_pc*", "pruebas/pc_de_mentira.py", ".github/workflows/control-pc.yml"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas del servidor
+        run: |
+          python -m pip install -q -r control-pc/requirements.txt pytest pytest-aiohttp
+          python -m pytest -q pruebas/test_control_pc.py -c pruebas/pytest.ini
+      - name: Abrir con ABRIR.bat y usarlo
+        shell: pwsh
+        run: |
+          Start-Process cmd -ArgumentList '/c','control-pc\ABRIR.bat --callado > salida.txt 2>&1' -WindowStyle Hidden
+          $ok=$false
+          foreach($i in 1..120){ try { Invoke-WebRequest http://127.0.0.1:8787/ -UseBasicParsing | Out-Null; $ok=$true; break } catch { Start-Sleep 1 } }
+          Get-Content salida.txt | Select-String -NotMatch 'digo:'
+          if(-not $ok){ $t=(Get-Content salida.txt -Raw) -replace "`r",'' -replace "`n",'%0A'; Write-Output "::error::No arranco: $t"; exit 1 }
+          python pruebas/control_pc_windows.py

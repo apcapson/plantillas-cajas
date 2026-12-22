@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' blob:;connect-src 'self' ws: wss:;base-uri 'none';form-action 'none'">
+<title>Mi PC</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi PC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icono.png"><link rel="icon" href="/icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#170f17);--ink:light-dark(#24121f,#f7edf3);--mut:light-dark(#735f6d,#bba7b5);
+--line:light-dark(#ecdde6,#3a2936);--soft:light-dark(#faf1f6,#231722);--acc:#d30f66;--link:light-dark(#b80d58,#ff8dbd);--acc2:light-dark(#ffe0ee,#4b1532);--band:#3a0b36;
+--sa:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:500 17px/1.4 Nunito,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+h1,h2,button,.tit{font-family:Fredoka,system-ui,sans-serif;font-weight:600}
+h1{font-size:28px;line-height:1.15;margin:0}h2{font-size:20px;margin:28px 0 6px}
+p{margin:0}
+button{font-size:17px;color:inherit;background:none;border:0;padding:0;touch-action:manipulation}
+button:active{opacity:.6}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+input,textarea{font:500 17px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+.lleno{background:var(--acc);color:#fff;border-radius:14px;min-height:52px;padding:0 22px}
+.mut{color:var(--mut);font-size:15px}
+
+#entrar{min-height:100%;padding:calc(var(--sa) + 72px) 24px 24px;background:var(--band);color:#fff}
+#entrar p{margin:10px 0 24px;color:#f1d8e7;max-width:34ch}
+#entrar input{font-size:24px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px}
+#entrar .lleno{width:100%}#entrar .err{color:#ffc2da;min-height:24px;margin:14px 0}
+
+section.pag{padding:0 20px calc(var(--sb) + 96px)}
+section.pag>header{margin:0 -20px;padding:calc(var(--sa) + 20px) 20px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#pantallas>header{background:var(--band);color:#fff;padding-bottom:0}
+#escritorio{margin:0 -20px;padding:24px 14px 30px;background:var(--band)}
+#mesa{position:relative;width:100%}
+.mon{position:absolute;padding:2px}
+.mon span.v{display:block;width:100%;height:100%;border-radius:5px;overflow:hidden;background:#1d0520;box-shadow:0 0 0 2px #8c5284}
+.mon img{width:100%;height:100%;object-fit:cover;display:block}
+.mon b{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);min-width:26px;height:26px;line-height:26px;border-radius:13px;background:#fff;color:var(--band);font-size:15px}
+
+.fila{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left}
+.fila .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Nunito,system-ui,sans-serif;font-weight:700}
+.num{flex:none;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:var(--acc2);font-size:15px}
+.modelo .n{white-space:normal;overflow-wrap:anywhere}
+.con{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 16px;border-bottom:1px solid var(--line)}
+.con button{background:var(--acc2);border-radius:12px;min-height:44px;padding:0 16px}
+.abierto{border-bottom-color:transparent}
+.estrella{flex:none;width:44px;height:44px;font-size:22px;color:var(--mut)}.estrella[aria-pressed=true]{color:var(--link)}
+.subir{display:flex;align-items:center;justify-content:center;position:relative;font-family:Fredoka,system-ui,sans-serif;font-weight:600}
+.subir input{position:absolute;inset:0;opacity:0}
+.subir:focus-within{outline:3px solid var(--link);outline-offset:2px}
+progress{width:100%;height:10px;accent-color:var(--acc);margin-top:14px}
+.link{color:var(--link);min-height:44px}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--sb);z-index:2}
+nav button{flex:1;height:62px;font-size:16px;color:var(--mut)}
+nav button[aria-current=page]{color:var(--link);box-shadow:inset 0 3px var(--link)}
+#aviso{position:fixed;left:50%;bottom:calc(var(--sb) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+
+#visor{position:fixed;inset:0 0 auto;height:100%;background:#000;color:#fff;display:flex;flex-direction:column;z-index:5;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#visor .barra{display:flex;align-items:center;gap:6px;background:var(--band);padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+#visor .arriba{padding-top:calc(var(--sa) + 6px)}
+#visor .barra button{min-width:44px;height:44px;border-radius:11px;padding:0 10px;font-size:16px;white-space:nowrap}
+#visor [aria-pressed=true]{background:#fff;color:var(--band)}
+#mons{display:flex;gap:6px;flex:1;justify-content:center}
+#modos{flex:1;display:flex;gap:4px}#modos button{flex:1}
+#lienzo{flex:1;min-height:0;position:relative;touch-action:none}
+#lienzo canvas{position:absolute;inset:0;width:100%;height:100%}
+#nota{position:absolute;inset:auto 0 12px;text-align:center;pointer-events:none}
+#nota span{display:inline-block;background:#3a0b36ee;border-radius:12px;padding:8px 14px;margin:0 16px;font-size:15px}
+#teclado{background:var(--band);padding:8px 10px}
+#teclado form{display:flex;gap:8px}#teclado textarea{height:48px;resize:none;background:#fff;color:#24121f}
+#teclado .lleno{min-height:48px;padding:0 16px}
+#teclas{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+#teclas button{flex:none;min-width:44px;height:44px;padding:0 13px;border-radius:11px;background:#5d2857;font-size:16px}
+#abajo{padding-bottom:calc(var(--sb) + 6px)!important}
+</style>
+</head>
+<body>
+<form id="entrar" hidden>
+  <h1>Conecta con tu PC</h1>
+  <p>Escribe el código que aparece en la ventana del programa en tu PC.</p>
+  <input id="codigo" aria-label="Código" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12">
+  <button class="lleno">Conectar</button>
+  <p class="err" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <section class="pag" id="pantallas">
+    <header><h1 id="nombrepc">Mi PC</h1></header>
+    <div id="escritorio"><div id="mesa"></div></div>
+    <h2>Ventanas abiertas</h2>
+    <p class="mut">Toca una para traerla al frente y verla.</p>
+    <div id="ventanas"></div>
+  </section>
+  <section class="pag" id="impresiones" hidden>
+    <header><h1>Impresiones</h1></header>
+    <label class="lleno subir">Mandar modelo a la PC<input id="archivo" type="file" multiple></label>
+    <div id="subida" hidden><progress max="1" value="0"></progress><p class="mut"></p></div>
+    <h2>Tus modelos</h2>
+    <p class="mut" id="carpeta"></p>
+    <div id="modelos"></div>
+  </section>
+  <section class="pag" id="programas" hidden>
+    <header><h1>Programas</h1><button class="link" id="otra">Actualizar lista</button></header>
+    <input id="buscar" type="search" placeholder="Buscar programa" aria-label="Buscar programa" autocorrect="off">
+    <div id="lista"></div>
+  </section>
+  <nav>
+    <button data-p="pantallas">Pantallas</button><button data-p="impresiones">Impresiones</button><button data-p="programas">Programas</button>
+  </nav>
+</div>
+
+<div id="visor" hidden>
+  <div class="barra arriba"><button id="salir">Salir</button><div id="mons"></div><button id="btec" aria-pressed="false">Teclado</button></div>
+  <div id="lienzo"><canvas></canvas><div id="nota" role="status" hidden><span></span></div></div>
+  <div id="teclado" hidden>
+    <form><textarea aria-label="Texto para escribir en la PC" placeholder="Texto para la PC"></textarea><button class="lleno">Escribir</button></form>
+    <div id="teclas"></div>
+  </div>
+  <div class="barra" id="abajo"><div id="modos"></div></div>
+</div>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const el=(t,p={},...h)=>{const e=Object.assign(document.createElement(t),p);e.append(...h);return e};
+const guarda={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let codigo=guarda.get("codigo")||"";
+if(location.hash.length>1){codigo=location.hash.slice(1);guarda.set("codigo",codigo);history.replaceState(null,"","/")}
+
+let relojAviso;
+function aviso(t,ms=3500){const a=$("#aviso");a.textContent=t;a.hidden=false;clearTimeout(relojAviso);relojAviso=setTimeout(()=>a.hidden=true,ms)}
+
+async function api(ruta,op={}){
+  let r;
+  try{r=await fetch("/api/"+ruta,{...op,headers:{"X-Codigo":codigo}})}
+  catch{throw Error("No encuentro la PC. Revisa que esté prendida, con el programa abierto y en la misma red.")}
+  if(r.ok)return r;
+  const e=Error((await r.json().catch(()=>({}))).error||"La PC no pudo hacerlo");
+  if(r.status==401||r.status==429)pedirCodigo(e.message);
+  throw e;
+}
+const json=async(r,o)=>(await api(r,o)).json();
+const post=(r,d)=>json(r,{method:"POST",body:JSON.stringify(d)});
+const intenta=f=>async(...a)=>{try{return await f(...a)}catch(e){aviso(e.message,5000)}};
+
+/* ---------- entrar ---------- */
+function pedirCodigo(msg){cerrarVisor();$("#app").hidden=true;$("#entrar").hidden=false;$("#entrar .err").textContent=msg||""}
+$("#entrar").onsubmit=async e=>{
+  e.preventDefault();
+  codigo=$("#codigo").value.replace(/\s/g,"").toUpperCase();
+  try{await entrar()}catch(x){$("#entrar .err").textContent=x.message}
+};
+async function entrar(){
+  estado=await json("estado");guarda.set("codigo",codigo);
+  $("#entrar").hidden=true;$("#app").hidden=false;$("#nombrepc").textContent=estado.pc;pagina("pantallas");
+}
+
+/* ---------- pestañas ---------- */
+let actual="",estado=null;
+function pagina(p){
+  actual=p;
+  for(const s of document.querySelectorAll(".pag"))s.hidden=s.id!=p;
+  for(const b of document.querySelectorAll("nav button"))b.dataset.p==p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
+  scrollTo(0,0);
+  if(p=="pantallas"){pintarEstado();minis()}
+  if(p=="impresiones")intenta(verModelos)();
+  if(p=="programas")intenta(verProgramas)();
+}
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>pagina(b.dataset.p);
+
+/* ---------- pantallas ---------- */
+function pintarEstado(){
+  const ms=estado.monitores,mesa=$("#mesa"),x0=Math.min(...ms.map(m=>m.left)),y0=Math.min(...ms.map(m=>m.top));
+  const W=Math.max(...ms.map(m=>m.left+m.width))-x0,H=Math.max(...ms.map(m=>m.top+m.height))-y0;
+  const firma=JSON.stringify(ms);
+  if(mesa.dataset.f!=firma){
+    mesa.dataset.f=firma;mesa.style.aspectRatio=W+"/"+H;
+    mesa.replaceChildren(...ms.map((m,i)=>{
+      const b=el("button",{className:"mon",onclick:()=>abrirVisor(i)},el("span",{className:"v"},el("img",{alt:""})),el("b",{textContent:i+1}));
+      b.setAttribute("aria-label","Ver monitor "+(i+1));
+      Object.assign(b.style,{left:(m.left-x0)/W*100+"%",top:(m.top-y0)/H*100+"%",width:m.width/W*100+"%",height:m.height/H*100+"%"});
+      return b}));
+  }
+  $("#ventanas").replaceChildren(...estado.ventanas.map(v=>el("button",{className:"fila",onclick:intenta(()=>irVentana(v.id))},
+    el("span",{className:"n",textContent:v.titulo}),v.monitor==null?el("span",{className:"mut",textContent:"Minimizada"}):el("span",{className:"num",textContent:v.monitor+1}))));
+  if(!estado.ventanas.length)$("#ventanas").append(el("p",{className:"mut",textContent:"No hay ventanas abiertas. Abre algo desde Programas."}));
+}
+async function irVentana(id){const r=await post("ventana",{id});await refrescar();abrirVisor(r.monitor)}
+async function refrescar(){estado=await json("estado");if(actual=="pantallas")pintarEstado()}
+const viendo=()=>actual=="pantallas"&&$("#visor").hidden&&!document.hidden&&!$("#app").hidden;
+let vuelta=0;
+async function minis(){
+  const yo=++vuelta;let fallo=false;
+  while(yo==vuelta&&viendo()){
+    try{
+      const imgs=[...document.querySelectorAll(".mon img")];
+      for(let i=0;i<imgs.length;i++){
+        const u=URL.createObjectURL(await(await api("mini?m="+i)).blob());
+        const viejo=imgs[i].src;imgs[i].src=u;if(viejo)setTimeout(()=>URL.revokeObjectURL(viejo),500);
+      }
+      await new Promise(r=>setTimeout(r,1500));
+      if(yo==vuelta&&viendo())await refrescar();
+      fallo=false;
+    }catch(e){if(!fallo)aviso(e.message,5000);fallo=true;await new Promise(r=>setTimeout(r,3000))}
+  }
+}
+/* Después de abrir algo, espera su ventana y te lleva a ella */
+async function seguir(nombre,antes){
+  const p=actual;let visto=null;
+  aviso("Abriendo "+nombre+"…",20000);
+  for(let i=0;i<20;i++){
+    await new Promise(r=>setTimeout(r,1200));
+    if(actual!=p||!$("#visor").hidden){$("#aviso").hidden=true;return}
+    try{
+      estado=await json("estado");
+      const n=estado.ventanas.find(v=>!antes.has(v.id));
+      if(n&&n.id==visto){$("#aviso").hidden=true;return await irVentana(n.id)}
+      visto=n?n.id:null;
+    }catch{}
+  }
+  aviso("Si no se abrió una ventana nueva, búscala en Pantallas.",5000);
+}
+const idsAbiertas=async()=>new Set((await json("estado")).ventanas.map(v=>v.id));
+
+/* ---------- impresiones ---------- */
+let laminadores=null,elegido="";
+const peso=b=>b<1e6?Math.max(1,Math.round(b/1e3))+" KB":(b/1e6).toFixed(1)+" MB";
+async function verModelos(){
+  const d=await json("modelos");
+  $("#carpeta").textContent="Se guardan en "+d.carpeta;
+  if(!laminadores){laminadores=(await json("programas")).laminadores}
+  const c=$("#modelos");c.replaceChildren();
+  if(!d.modelos.length)c.append(el("p",{className:"mut",textContent:"Todavía no hay modelos. Manda un STL, 3MF o STEP desde tu iPhone."}));
+  for(const m of d.modelos){
+    const ab=m.nombre==elegido;
+    const b=el("button",{className:"fila modelo"+(ab?" abierto":""),onclick:()=>{elegido=ab?"":m.nombre;intenta(verModelos)()}},
+      el("span",{className:"n",textContent:m.nombre}),el("span",{className:"mut",textContent:peso(m.bytes)}));
+    b.setAttribute("aria-expanded",ab);c.append(b);
+    if(ab)c.append(el("div",{className:"con"},...(laminadores.length?laminadores.map(l=>el("button",{textContent:"Abrir en "+l,onclick:intenta(async()=>{
+      const antes=await idsAbiertas();await post("laminar",{nombre:m.nombre,laminador:l});await seguir(l,antes)})})):
+      [el("p",{className:"mut",textContent:"No encontré ningún laminador instalado en la PC. Instala uno y toca «Actualizar lista» en Programas."})])));
+  }
+}
+function subir(f){return new Promise((si,no)=>{
+  const x=new XMLHttpRequest,p=$("#subida progress");
+  x.open("PUT","/api/modelo?nombre="+encodeURIComponent(f.name));x.setRequestHeader("X-Codigo",codigo);
+  x.upload.onprogress=e=>p.value=e.loaded/e.total;
+  x.onerror=()=>no(Error("Se cortó la conexión con la PC. Vuelve a mandarlo."));
+  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch{}x.status==200?si(d):no(Error(d.error||"No se pudo guardar"))};
+  x.send(f)})}
+$("#archivo").onchange=async e=>{
+  const fs=[...e.target.files];e.target.value="";$("#subida").hidden=false;
+  try{for(const f of fs){$("#subida p").textContent="Mandando "+f.name;$("#subida progress").value=0;elegido=(await subir(f)).nombre}}
+  catch(x){aviso(x.message,6000)}
+  $("#subida").hidden=true;intenta(verModelos)();
+};
+
+/* ---------- programas ---------- */
+let progs=null,favs=null;
+async function verProgramas(otra){
+  if(!progs||otra){
+    $("#lista").replaceChildren(el("p",{className:"mut",textContent:"Buscando programas en la PC…"}));
+    const d=await json("programas"+(otra?"?otra":""));progs=d.programas;laminadores=d.laminadores;
+  }
+  if(!favs){try{favs=JSON.parse(guarda.get("favs"))}catch{}if(!Array.isArray(favs))favs=laminadores.filter(l=>progs.includes(l))}
+  pintarProgramas();
+}
+function pintarProgramas(){
+  if(!progs)return;
+  const q=$("#buscar").value.trim().toLowerCase(),c=$("#lista");c.replaceChildren();
+  const fila=n=>{
+    const f=favs.includes(n),s=el("button",{className:"estrella",textContent:f?"★":"☆",onclick:()=>{favs=f?favs.filter(x=>x!=n):[...favs,n];guarda.set("favs",JSON.stringify(favs));pintarProgramas()}});
+    s.setAttribute("aria-pressed",f);s.setAttribute("aria-label","Favorito: "+n);
+    const b=el("button",{className:"n",textContent:n,onclick:intenta(async()=>{const antes=await idsAbiertas();await post("programa",{nombre:n});await seguir(n,antes)})});
+    b.style.cssText="text-align:left;min-height:44px";
+    return el("div",{className:"fila"},b,s)};
+  const van=progs.filter(n=>n.toLowerCase().includes(q)),f=van.filter(n=>favs.includes(n)),r=van.filter(n=>!favs.includes(n));
+  if(f.length)c.append(el("h2",{textContent:"Favoritos"}),...f.map(fila));
+  if(r.length)c.append(el("h2",{textContent:f.length?"Los demás":"Todos"}),...r.map(fila));
+  if(!van.length)c.append(el("h2",{textContent:"Nada con ese nombre"}));
+}
+$("#buscar").oninput=pintarProgramas;
+$("#otra").onclick=intenta(()=>verProgramas(true));
+
+/* ---------- pantalla en vivo ---------- */
+const lz=$("#lienzo"),cv=lz.querySelector("canvas"),cx=cv.getContext("2d");
+let ws=null,mi=0,modo="tocar",z=1,ox=0,oy=0,entera=null,pedazo=null,cur=null,marca=null;
+const mon=()=>estado.monitores[mi],W=()=>lz.clientWidth,H=()=>lz.clientHeight;
+const esc=()=>Math.min(W()/mon().width,H()/mon().height)*z;
+const manda=d=>{if(ws&&ws.readyState==1&&ws.lista)ws.send(JSON.stringify(d))};
+let relojNota;
+function nota(t,ms){const n=$("#nota");clearTimeout(relojNota);n.hidden=!t;n.firstChild.textContent=t||"";if(t&&ms)relojNota=setTimeout(()=>n.hidden=true,ms)}
+
+const MODOS={tocar:["Tocar","Toca para hacer clic. Deja el dedo para clic derecho. Pellizca para acercar."],
+  left:["Arrastrar","Arrastra con clic izquierdo. En el laminador gira la vista o mueve piezas."],
+  right:["Derecho","Clic derecho. Arrastrando en el laminador mueves la vista."],
+  rueda:["Rueda","Desliza arriba o abajo. En el laminador acerca y aleja."]};
+$("#modos").append(...Object.entries(MODOS).map(([k,[t,n]])=>{const b=el("button",{textContent:t,onclick:()=>{modo=k;pintarModo();nota(n,3500)}});b.dataset.k=k;return b}));
+function pintarModo(){for(const b of $("#modos").children)b.setAttribute("aria-pressed",b.dataset.k==modo)}
+pintarModo();
+
+const TECLAS=[["Enter","enter"],["Borrar","backspace"],["Esc","esc"],["Tab","tab"],["Supr","delete"],["Laminar placa","ctrl+r"],["Copiar","ctrl+c"],["Pegar","ctrl+v"],
+ ["Deshacer","ctrl+z"],["Guardar","ctrl+s"],["Todo","ctrl+a"],["←","left","Izquierda"],["↑","up","Arriba"],["↓","down","Abajo"],["→","right","Derecha"],["Windows","win"],["Cerrar ventana","alt+f4"]];
+$("#teclas").append(...TECLAS.map(([t,v,a])=>{const b=el("button",{textContent:t,onclick:()=>manda({t:"teclas",v})});if(a)b.setAttribute("aria-label",a);return b}));
+$("#teclado form").onsubmit=e=>{e.preventDefault();const i=$("#teclado textarea");if(i.value&&ws&&ws.lista){manda({t:"texto",v:i.value});i.value=""}};
+$("#btec").onclick=()=>{const t=$("#teclado");t.hidden=!t.hidden;$("#btec").setAttribute("aria-pressed",!t.hidden);t.hidden?t.querySelector("textarea").blur():t.querySelector("textarea").focus();ajusta()};
+
+function abrirVisor(i){
+  $("#visor").hidden=false;$("#aviso").hidden=true;
+  $("#mons").replaceChildren(...estado.monitores.map((_,k)=>{const b=el("button",{textContent:k+1,onclick:()=>elige(k)});b.setAttribute("aria-label","Monitor "+(k+1));return b}));
+  elige(i);conecta();
+}
+function elige(i){mi=i;z=1;entera=pedazo=cur=null;[...$("#mons").children].forEach((b,k)=>b.setAttribute("aria-pressed",k==i));ajusta()}
+function cerrarVisor(){
+  if($("#visor").hidden)return;
+  $("#visor").hidden=true;$("#teclado").hidden=true;$("#btec").setAttribute("aria-pressed",false);
+  if(ws){const w=ws;ws=null;w.close()}
+}
+$("#salir").onclick=()=>{cerrarVisor();if(actual=="pantallas")minis()};
+
+function conecta(){
+  if(ws)return;
+  nota("Conectando…");
+  const w=ws=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+"/api/ws");
+  w.binaryType="arraybuffer";
+  w.onopen=()=>{w.send(JSON.stringify({codigo}));w.lista=true;vista()};
+  w.onmessage=async e=>{
+    if(typeof e.data=="string"){const d=JSON.parse(e.data);if(d.error)nota(d.error,4000);if("cursor"in d){cur=d.cursor;pinta()}return}
+    const n=new DataView(e.data).getUint32(0),c=JSON.parse(new TextDecoder().decode(new Uint8Array(e.data,4,n)));
+    try{
+      c.img=await createImageBitmap(new Blob([new Uint8Array(e.data,4+n)],{type:"image/jpeg"}));
+      if(c.m==mi&&ws==w){
+        const viejo=pedazo;pedazo=c;cur=c.cursor;
+        if(c.w>.999&&c.h>.999){if(entera&&entera!=viejo)entera.img.close();entera=c}
+        if(viejo&&viejo!=entera)viejo.img.close();
+        if($("#nota").textContent=="Conectando…")nota("");
+        pinta();
+      }else c.img.close();
+    }finally{if(w.readyState==1)w.send('{"t":"ok"}')}
+  };
+  w.onclose=e=>{
+    if(ws!=w)return;ws=null;
+    if(e.code==4001)return pedirCodigo("Ese código ya no sirve. Escribe el que aparece en la PC.");
+    if(!$("#visor").hidden&&!document.hidden){nota("Se cortó la conexión. Reintentando…");setTimeout(()=>{if(!$("#visor").hidden&&!document.hidden)conecta()},1200)}
+  };
+}
+document.addEventListener("visibilitychange",()=>{
+  if($("#app").hidden)return;
+  if(document.hidden){if(ws){const w=ws;ws=null;w.close()}}
+  else if(!$("#visor").hidden)conecta();
+  else if(actual=="pantallas")minis();
+});
+
+/* Acomoda la imagen y le pide a la PC solo lo que se ve */
+let relojVista=0;
+function ajusta(){
+  if($("#visor").hidden||!estado)return;
+  const s=esc(),w=mon().width*s,h=mon().height*s;
+  ox=w<=W()?(W()-w)/2:Math.min(0,Math.max(W()-w,ox));
+  oy=h<=H()?(H()-h)/2:Math.min(0,Math.max(H()-h,oy));
+  pinta();
+  if(!relojVista)relojVista=setTimeout(()=>{relojVista=0;vista()},70);
+}
+function vista(){
+  if($("#visor").hidden)return;
+  const s=esc(),w=mon().width*s,h=mon().height*s,x=Math.max(0,-ox/w),y=Math.max(0,-oy/h),a=Math.min(1,W()/w),b=Math.min(1,H()/h);
+  manda({t:"vista",m:mi,x,y,w:a,h:b,px:Math.round(a*w*Math.min(3,devicePixelRatio))});
+}
+let pend=false;
+function pinta(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;dibuja()})}}
+function dibuja(){
+  if($("#visor").hidden)return;
+  const r=devicePixelRatio,cw=Math.round(W()*r),ch=Math.round(H()*r);
+  if(cv.width!=cw||cv.height!=ch){cv.width=cw;cv.height=ch}
+  cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W(),H());
+  const s=esc(),w=mon().width*s,h=mon().height*s;
+  for(const p of new Set([entera,pedazo]))if(p)cx.drawImage(p.img,ox+p.x*w,oy+p.y*h,p.w*w,p.h*h);
+  if(cur){ // flechita del mouse
+    cx.save();cx.translate(ox+cur[0]*w,oy+cur[1]*h);cx.beginPath();
+    for(const[a,b]of[[0,0],[0,17],[4,13],[7,19],[10,18],[7,12],[12,12]])cx.lineTo(a,b);
+    cx.closePath();cx.fillStyle="#fff";cx.strokeStyle="#000";cx.lineWidth=1.5;cx.fill();cx.stroke();cx.restore()}
+  if(marca){cx.beginPath();cx.arc(marca.x,marca.y,marca.r,0,7);cx.strokeStyle="#ff3f95";cx.lineWidth=3;cx.stroke()}
+}
+function marcar(x,y,r){marca={x,y,r};pinta();setTimeout(()=>{marca=null;pinta()},220)}
+
+/* ---------- dedos ---------- */
+const dedos=new Map();let g=null,ultimo=null;
+const pos=e=>{const r=lz.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const enMon=p=>{const s=esc();return{m:mi,x:(p.x-ox)/(mon().width*s),y:(p.y-oy)/(mon().height*s)}};
+const dentro=q=>q.x>=0&&q.x<1&&q.y>=0&&q.y<1;
+const suelta=()=>{if(g&&g.bot){manda({t:"boton",b:g.bot,abajo:false});g.bot=null}};
+function pellizco(){const[a,b]=[...dedos.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+lz.addEventListener("pointerdown",e=>{
+  e.preventDefault();lz.setPointerCapture(e.pointerId);const p=pos(e);dedos.set(e.pointerId,p);
+  if(dedos.size==1){
+    g={ini:p,ant:p,mov:false,acum:0};
+    if(modo=="tocar")g.largo=setTimeout(()=>{const q=enMon(p);if(g&&!g.mov&&dentro(q)){g.hecho=true;manda({t:"clic",b:"right",...q});marcar(p.x,p.y,34)}},550);
+  }else if(dedos.size==2){clearTimeout(g&&g.largo);suelta();g={dos:pellizco()}}
+});
+lz.addEventListener("pointermove",e=>{
+  if(!dedos.has(e.pointerId)||!g)return;const p=pos(e);dedos.set(e.pointerId,p);
+  if(g.dos){
+    if(dedos.size!=2)return;
+    const n=pellizco(),v=g.dos,z2=Math.min(12,Math.max(1,z*n.d/v.d)),k=z2/z;
+    ox=n.x-(v.x-ox)*k;oy=n.y-(v.y-oy)*k;z=z2;g.dos=n;return ajusta();
+  }
+  if(g.hecho||g.fin)return;
+  if(!g.mov){
+    if(Math.hypot(p.x-g.ini.x,p.y-g.ini.y)<8)return;
+    g.mov=true;clearTimeout(g.largo);
+    if(modo=="left"||modo=="right"){const q=enMon(g.ini);if(!dentro(q)){g.fin=true;return}g.bot=modo;manda({t:"boton",b:modo,abajo:true,...q})}
+  }
+  if(modo=="tocar"){ox+=p.x-g.ant.x;oy+=p.y-g.ant.y;ajusta()}
+  else if(modo=="rueda"){g.acum+=(p.y-g.ant.y)*5;const d=Math.trunc(g.acum/120)*120;if(d){g.acum-=d;manda({t:"rueda",d,...enMon(g.ini)})}}
+  else if(g.bot){g.sig=enMon(p);if(!g.rel){const q=g;q.rel=setTimeout(()=>{q.rel=0;if(q.bot)manda({t:"mover",...q.sig})},25)}}
+  g.ant=p;
+});
+function fin(e){
+  if(!dedos.delete(e.pointerId)||!g)return;clearTimeout(g.largo);
+  if(g.bot){if(g.sig)manda({t:"mover",...g.sig});suelta()}
+  else if(e.type=="pointerup"&&!g.dos&&!g.mov&&!g.hecho){
+    let p=g.ini;const t=performance.now();
+    // dos toques seguidos caen en el mismo punto: así Windows los cuenta como doble clic
+    if(ultimo&&t-ultimo.t<400&&Math.hypot(p.x-ultimo.p.x,p.y-ultimo.p.y)<30)p=ultimo.p;
+    ultimo={p,t};const q=enMon(p);
+    if(dentro(q)){manda({t:"clic",b:modo=="right"?"right":"left",...q});marcar(p.x,p.y,18)}
+  }
+  if(!dedos.size)g=null;
+}
+lz.addEventListener("pointerup",fin);lz.addEventListener("pointercancel",fin);
+for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>{if(!$("#visor").hidden)e.preventDefault()},{passive:false});
+
+/* que el teclado del iPhone no tape la barra */
+const vv=window.visualViewport;
+function alto(){if(vv){$("#visor").style.height=vv.height+"px";$("#visor").style.top=vv.offsetTop+"px"}ajusta()}
+if(vv){vv.addEventListener("resize",alto);vv.addEventListener("scroll",alto)}addEventListener("resize",alto);
+
+if(codigo)entrar().catch(e=>pedirCodigo(e.message));else pedirCodigo();
+</script>
+</body>
+</html>
