@@ -4,17 +4,23 @@ Desde el iPhone ves tus monitores en vivo, usas el mouse y el teclado, abres pro
 
 ## Instalar (una sola vez)
 
-1. Descarga y descomprime la carpeta `control-pc` en un lugar fijo, por ejemplo Documentos.
-2. Abre **ABRIR.bat**. La primera vez instala lo que falta (Python incluido) y tarda un par de minutos.
-3. Si Windows pregunta por el firewall, marca **Redes privadas** y toca **Permitir**.
-4. Se abre una página con un cuadro QR. Apúntale con la cámara del iPhone y abre el enlace en Safari.
-5. En Safari toca **Compartir → Agregar a inicio**. Te queda como una app. La primera vez que la abras así puede pedirte el código que sale en la PC.
+1. En la PC, instala [Tailscale](https://tailscale.com/download/windows) (gratis para uso personal) e inicia sesión.
+2. En el iPhone, instala Tailscale desde la App Store, entra con **la misma cuenta** y acepta el permiso de VPN.
+3. Descarga y descomprime la carpeta `control-pc` en un lugar fijo de la PC, por ejemplo Documentos.
+4. Abre **ABRIR.bat**. La primera vez instala lo que falta (Python incluido) y tarda un par de minutos.
+5. Si Windows pregunta por el firewall, marca **Redes privadas** y toca **Permitir**.
+6. Se abre una página con un cuadro QR. Apúntale con la cámara del iPhone y abre el enlace en Safari.
+7. En Safari toca **Compartir → Agregar a inicio**. Te queda como una app. La primera vez que la abras así puede pedirte el código que sale en la PC.
 
 Para que se abra solo al prender la PC, abre **ABRIR SIEMPRE CON WINDOWS.bat**. Ábrelo otra vez para quitarlo.
 
-## Usarlo fuera de tu casa
+## En casa y fuera de casa
 
-Instala [Tailscale](https://tailscale.com/download) (gratis para uso personal) en la PC y en el iPhone, con la misma cuenta. Vuelve a abrir ABRIR.bat y escanea el segundo QR, el que dice «Desde donde sea». Va cifrado. **No abras puertos en tu módem.**
+Con Tailscale usas siempre la misma dirección y el mismo ícono. En tu casa normalmente se conecta directo por tu Wi-Fi; fuera, va por internet. Siempre va cifrado. **No abras puertos en tu módem.**
+
+Si la app dice que no encuentra la PC, casi siempre es que Tailscale se apagó en el iPhone: ábrelo y préndelo.
+
+Sin Tailscale también funciona, pero solo en el Wi-Fi de tu casa.
 
 ## Cómo se maneja
 
@@ -33,7 +39,7 @@ Con dos dedos siempre acercas y mueves la imagen. Al acercar, la PC manda ese pe
 
 - Quien tenga el código puede manejar tu PC. Para cambiarlo y sacar a todos, cierra el programa y, en una ventana de comandos dentro de esta carpeta, escribe `ABRIR.bat --codigo-nuevo`.
 - Solo acepta conexiones de tu red y de Tailscale. A los 8 códigos malos bloquea ese aparato 5 minutos.
-- En el Wi-Fi de casa la conexión no va cifrada. En redes compartidas o ajenas usa siempre la dirección de Tailscale.
+- La dirección de Tailscale va cifrada. La de «solo en tu Wi-Fi» no: déjala para emergencias.
 
 ## Lo que no puede hacer
 

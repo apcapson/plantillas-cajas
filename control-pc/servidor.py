@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import socket
+import subprocess
 import sys
 import time
 import webbrowser
@@ -137,7 +138,7 @@ class Control:
         except ValueError:
             raise web.HTTPForbidden()
         # Solo la red de la casa y Tailscale, aunque alguien abra el puerto en el módem
-        if not (ip.is_private or ip in ipaddress.ip_network("100.64.0.0/10")):
+        if not (ip.is_private or ip in TAILSCALE):
             raise web.HTTPForbidden()
         if req.path.startswith("/api/") and req.path != "/api/ws":
             ok = self.permitido(req.remote, req.headers.get("X-Codigo", ""))
@@ -400,8 +401,23 @@ async def cuerpo(req):
     return d
 
 
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+
+
+def ips_tailscale(todas):
+    ts = [i for i in todas if ipaddress.ip_address(i) in TAILSCALE]
+    exe = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tailscale" / "tailscale.exe"
+    if not ts and exe.exists():
+        try:
+            r = subprocess.run([str(exe), "ip", "-4"], capture_output=True, text=True, timeout=8)
+            ts = [i for i in r.stdout.split() if r.returncode == 0 and ipaddress.ip_address(i) in TAILSCALE]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return ts[:1]
+
+
 def direcciones():
-    """[(nombre, ip)]: la de la casa primero y luego la de Tailscale."""
+    """(ip de Tailscale o None, ip de la casa o None)"""
     casa = None
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
@@ -413,21 +429,35 @@ def direcciones():
         todas = socket.gethostbyname_ex(socket.gethostname())[2]
     except OSError:
         todas = []
-    ts = [i for i in todas if ipaddress.ip_address(i) in ipaddress.ip_network("100.64.0.0/10")]
-    res = [("En tu casa (mismo Wi-Fi)", casa)] if casa and casa not in ts else []
-    return res + [("Desde donde sea (Tailscale)", i) for i in ts]
+    ts = ips_tailscale(todas)
+    if casa and ipaddress.ip_address(casa) in TAILSCALE:
+        casa = None
+    return (ts[0] if ts else None), casa
 
 
-def hoja_conectar(codigo, dirs):
-    bloques = "".join(
-        f"<section><h2>{n}</h2>{segno.make(f'http://{ip}:{PUERTO}/#{codigo}', error='m').svg_inline(scale=6, border=2)}"
-        f"<p>http://{ip}:{PUERTO}</p></section>" for n, ip in dirs) or "<p>La PC no está conectada a ninguna red.</p>"
+def hoja_conectar(codigo, ts, casa):
+    def qr(ip):
+        return (segno.make(f"http://{ip}:{PUERTO}/#{codigo}", error="m").svg_inline(scale=7, border=2)
+                + f"<p>http://{ip}:{PUERTO}</p>")
+    if ts:
+        cuerpo = ("<h2>Sirve en tu casa y fuera de ella</h2><p>Ten Tailscale prendido en el iPhone, "
+                  "apunta la cámara al cuadro y abre el enlace en Safari.</p>" + qr(ts))
+        if casa:
+            cuerpo += ("<details><summary>Si un día Tailscale falla, usa este otro (solo en tu Wi-Fi)</summary>"
+                       + qr(casa) + "</details>")
+    else:
+        cuerpo = ("<h2>Para usarlo en tu casa y fuera de ella</h2><ol>"
+                  '<li>Instala <a href="https://tailscale.com/download/windows">Tailscale en esta PC</a> e inicia sesión.</li>'
+                  "<li>Instala Tailscale en el iPhone desde la App Store y entra con la misma cuenta.</li>"
+                  "<li>Abre ABRIR.bat otra vez. Aquí saldrá el cuadro que sirve en todos lados.</li></ol>")
+        cuerpo += ("<h2>Mientras tanto, solo en tu Wi-Fi</h2><p>Apunta la cámara al cuadro y abre el enlace en Safari.</p>"
+                   + qr(casa)) if casa else "<p>La PC no está conectada a ninguna red.</p>"
     f = carpeta_datos() / "conectar.html"
     f.write_text(f"""<!doctype html><html lang="es"><meta charset="utf-8"><title>Conecta tu iPhone</title>
-<style>body{{font:18px/1.5 system-ui;margin:0;padding:48px;background:#fff;color:#24121f}}h1{{font-size:40px;margin:0 0 8px}}
-main{{display:flex;gap:56px;flex-wrap:wrap;margin:32px 0}}h2{{font-size:20px}}b{{font-size:32px;letter-spacing:.08em;color:#b80d58}}</style>
-<h1>Conecta tu iPhone</h1><p>Apunta la cámara al cuadro y abre el enlace en Safari.</p><main>{bloques}</main>
-<p>Código, por si te lo pide:<br><b>{codigo[:5]} {codigo[5:]}</b></p>
+<style>body{{font:18px/1.5 system-ui;margin:0;padding:48px;max-width:760px;background:#fff;color:#24121f}}h1{{font-size:40px;line-height:1.15;margin:0}}
+h2{{font-size:22px;margin:32px 0 6px}}p{{margin:0 0 8px}}a,summary{{color:#b80d58}}summary{{cursor:pointer;margin:16px 0}}b{{font-size:32px;letter-spacing:.08em;color:#b80d58}}</style>
+<h1>Conecta tu iPhone</h1>{cuerpo}
+<h2>Código, por si te lo pide</h2><p><b>{codigo[:5]} {codigo[5:]}</b></p>
 <p>Quien tenga este código puede manejar tu PC. No lo compartas ni lo muestres en videos.</p></html>""", "utf-8")
     return f
 
@@ -436,16 +466,20 @@ def main():
     if sys.platform != "win32":
         sys.exit("Este programa es para Windows.")
     from windows_pc import PC
-    codigo = codigo_guardado("--codigo-nuevo" in sys.argv)
+    ts, casa = direcciones()
     with socket.socket() as s:
         s.settimeout(1)
         if s.connect_ex(("127.0.0.1", PUERTO)) == 0:
-            print("Ya está abierto en otra ventana. Cierra esa primero si quieres reiniciarlo.")
+            print("El programa ya está funcionando en otra ventana.")
+            if "--codigo-nuevo" in sys.argv:
+                print("Para cambiar el código, cierra primero esa ventana.")
+            elif "--callado" not in sys.argv:
+                webbrowser.open(hoja_conectar(codigo_guardado(), ts, casa).as_uri())
             return
+    codigo = codigo_guardado("--codigo-nuevo" in sys.argv)
     pc = PC()
     pc.no_dormir()
-    dirs = direcciones()
-    hoja = hoja_conectar(codigo, dirs)
+    hoja = hoja_conectar(codigo, ts, casa)
 
     async def crear():
         import winreg
@@ -455,8 +489,10 @@ def main():
         return Control(pc, codigo, docs / "Impresiones iPhone").app()
 
     print("\n  Mi PC en el iPhone está funcionando. Deja esta ventana abierta (la puedes minimizar).\n")
-    for n, ip in dirs:
-        print(f"  {n}: http://{ip}:{PUERTO}")
+    if ts:
+        print(f"  En tu casa y fuera (Tailscale): http://{ts}:{PUERTO}")
+    if casa:
+        print(f"  Solo en tu Wi-Fi: http://{casa}:{PUERTO}")
     print(f"  Código: {codigo[:5]} {codigo[5:]}\n\n  Para apagarlo, cierra esta ventana.\n")
     if "--callado" not in sys.argv:
         webbrowser.open(hoja.as_uri())

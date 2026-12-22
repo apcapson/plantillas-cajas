@@ -142,7 +142,7 @@ function aviso(t,ms=3500){const a=$("#aviso");a.textContent=t;a.hidden=false;cle
 async function api(ruta,op={}){
   let r;
   try{r=await fetch("/api/"+ruta,{...op,headers:{"X-Codigo":codigo}})}
-  catch{throw Error("No encuentro la PC. Revisa que esté prendida, con el programa abierto y en la misma red.")}
+  catch{throw Error("No encuentro la PC. Revisa que esté prendida, con el programa abierto, y que Tailscale esté prendido en el iPhone.")}
   if(r.ok)return r;
   const e=Error((await r.json().catch(()=>({}))).error||"La PC no pudo hacerlo");
   if(r.status==401||r.status==429)pedirCodigo(e.message);

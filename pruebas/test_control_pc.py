@@ -151,3 +151,32 @@ async def test_programa_desconocido(pc, c):
 def test_nombres():
     assert servidor.limpio("con.stl") == "_con.stl"
     assert servidor.limpio('a:b*?.3mf') == "a_b__.3mf"
+
+
+def test_hoja_para_conectar(tmp_path, monkeypatch):
+    monkeypatch.setattr(servidor, "carpeta_datos", lambda: tmp_path)
+    con = servidor.hoja_conectar(CODIGO, "100.101.1.2", "192.168.1.5").read_text("utf-8")
+    assert con.index("100.101.1.2") < con.index("<details>") < con.index("192.168.1.5")
+    sin = servidor.hoja_conectar(CODIGO, None, "192.168.1.5").read_text("utf-8")
+    assert "tailscale.com/download" in sin and "http://192.168.1.5" in sin
+
+
+def test_encuentra_tailscale(tmp_path, monkeypatch):
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    assert servidor.ips_tailscale(["192.168.1.5", "100.101.1.2"]) == ["100.101.1.2"]
+    assert servidor.ips_tailscale(["192.168.1.5", "100.200.1.2"]) == []
+
+
+async def test_entra_por_tailscale_pero_no_de_internet(tmp_path):
+    from aiohttp.test_utils import make_mocked_request
+    c = servidor.Control(PCFalsa(), CODIGO, tmp_path)
+
+    async def bien(_):
+        return servidor.web.Response()
+    for ip, entra in (("100.101.1.2", True), ("192.168.1.5", True), ("8.8.8.8", False)):
+        req = make_mocked_request("GET", "/").clone(remote=ip)
+        if entra:
+            assert (await c.guardia(req, bien)).status == 200
+        else:
+            with pytest.raises(servidor.web.HTTPForbidden):
+                await c.guardia(req, bien)
