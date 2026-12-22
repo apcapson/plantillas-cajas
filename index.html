@@ -424,8 +424,8 @@ body.tab-cajas #ll,body.tab-cajas [data-only=llaveros]{display:none!important}
  </section>
  <section class="grp"><h2><b>10</b>Líneas y detalles</h2>
   <div class="seg" data-k="guides"><button type="button" data-v="completas">Líneas marcadas</button><button type="button" data-v="discretas">Líneas discretas</button></div>
-  <label class="row"><span>Color de las líneas de corte y del contorno de la onomatopeya</span><input type="color" data-k="dark"></label>
-  <p class="hint">Si tu impresora mancha con el negro, ponle un tono oscuro parecido (por ejemplo café o gris muy oscuro).</p>
+  <label class="row"><span>Color de las líneas, los textos de la hoja y el contorno de la onomatopeya</span><input type="color" data-k="dark"></label>
+  <p class="hint">Si tu impresora mancha con el negro, ponle un café u otro color: las líneas de corte y doblez, los textos de la hoja, la regla, las pestañas de pegar y el contorno de la onomatopeya salen de ese color.</p>
   <label class="chk"><input type="checkbox" data-k="folds"> Mostrar líneas de doblez</label>
   <label class="chk"><input type="checkbox" data-k="bleed"> Sangrado: el diseño se pasa 1.5 mm de la línea de corte</label>
   <label class="chk" id="holew"><input type="checkbox" data-k="hole"> Agujeros para listón</label>
@@ -1087,7 +1087,7 @@ function effFace(f,pre,uid){const uw=f.uw,uh=f.uh;
   o+=`<polygon points="${P([[ca*r0,sa*r0],[ca*R1-sa*w,sa*R1+ca*w],[ca*R1+sa*w,sa*R1-ca*w]])}"/>`}
  return`<clipPath id="${uid}"><rect x="${r2(-uw/2)}" y="${r2(-uh/2)}" width="${r2(uw)}" height="${r2(uh)}"/></clipPath><g clip-path="url(#${uid})" fill="${S.patColor}">${o}</g>`}
 function gdefs(pre,exp){
- let s=patDef(pre+'pat',S.pat,S.patSize,S.patColor)+effDefs(pre)+`<pattern id="${pre}hatch" patternUnits="userSpaceOnUse" width="2.2" height="2.2" patternTransform="rotate(45)"><rect width="2.2" height="2.2" fill="#fff" fill-opacity="${S.guides==='completas'?.6:.4}"/><rect width=".35" height="2.2" fill="#8a8a8a" fill-opacity="${S.guides==='completas'?1:.5}"/></pattern>`;
+ let s=patDef(pre+'pat',S.pat,S.patSize,S.patColor)+effDefs(pre)+`<pattern id="${pre}hatch" patternUnits="userSpaceOnUse" width="2.2" height="2.2" patternTransform="rotate(45)"><rect width="2.2" height="2.2" fill="#fff" fill-opacity="${S.guides==='completas'?.6:.4}"/><rect width=".35" height="2.2" fill="${ink('#8a8a8a')}" fill-opacity="${S.guides==='completas'?1:.5}"/></pattern>`;
  if(S.img)s+=`<image id="${pre}img" width="${S.imgW}" height="${S.imgH}" preserveAspectRatio="none" href="${exp?S.img:(IMGURL||S.img)}"/>`;
  {const ps=readyPics();if(ps.length)s+=ps.map(q=>`<image id="${pre}chr${q.id}" width="${q.w}" height="${q.h}" preserveAspectRatio="none" href="${exp?q.d:purl(q)}"/>`).join('')+stkDef(pre)+poseDefs(pre)}
  if(S.logo)s+=[['K','0 0 0 0 .08 0 0 0 0 .08 0 0 0 0 .08 0 0 0 1 0'],['W','0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'],['I','-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0']].map(([k,v])=>`<filter id="${pre}lg${k}" color-interpolation-filters="sRGB"><feColorMatrix values="${v}"/></filter>`).join('');
@@ -1157,7 +1157,7 @@ function winInside(W,uid,f,pre){const d=pathD(winPts(W)),hl=glare(W);
  if(pre[0]==='v'&&insertOn()){const bx=`x="${r2(W.x-1)}" y="${r2(W.y-1)}" width="${r2(W.w+2)}" height="${r2(W.h+2)}"`;
   o+=`<rect ${bx} fill="${S.bg}"/>`+(S.pat!=='ninguno'&&!EFFECTS.has(S.pat)?`<rect ${bx} fill="url(#${pre}pat)" opacity="${S.patOp}"/>`:'')+`<rect ${bx} fill="#000" opacity=".08"/>`+(W.fig?(f.role==='front'?(Q=>drawPlaces(frontPlaces(),Q.x,Q.y,Q.w,Q.h,uid+'i',f,pre))(clipW(W,f)):''):drawPlaces(frontPlaces(),W.x,W.y,W.w,W.h,uid+'i',f,pre))+`<g fill="#fff" opacity=".35">${hl}</g>`}
  else if(pre[0]==='v'){}
- else{const fs=r2(clamp(W.w*.11,2.6,4.2));o+=`<path d="${d}" fill="#fff"/><text x="${r2(W.x+W.w/2)}" y="${r2(W.y+W.h/2+fs*.35)}" font-family="Arial,Helvetica,sans-serif" font-size="${fs}" fill="#9aa3ad" text-anchor="middle">recortar</text>`}
+ else{const fs=r2(clamp(W.w*.11,2.6,4.2));o+=`<path d="${d}" fill="#fff"/><text x="${r2(W.x+W.w/2)}" y="${r2(W.y+W.h/2+fs*.35)}" font-family="Arial,Helvetica,sans-serif" font-size="${fs}" fill="${ink('#9aa3ad')}" text-anchor="middle">recortar</text>`}
  return o+'</g>'+(W.fig?'</g>':'')}
 function poseBox(f,W){const uw=f.uw,g=W.m*.25,left=W.pose==='L',edge=left?W.x:W.x+W.w,strip=left?edge+uw/2:uw/2-edge,Q=clipW(W,f),pic=picOf(posePlaces()[0]),a=pic?pic.w/pic.h:.7;
  const out=Math.max(2,strip-g),bh=Math.max(6,Math.min(W.h*.8,(out+Q.w*.45)/a)),bw=bh*a;
@@ -1256,7 +1256,7 @@ function collDeco(f,pre,uid){
   svg+=`<rect x="${r2(fx)}" y="${r2(fy)}" width="${r2(fw)}" height="${r2(fh)}" rx="${r2(rr)}" fill="#fff" stroke="${Ac}" stroke-width="${r2(sw)}"/>`+`<rect x="${r2(fx)}" y="${r2(fy)}" width="${r2(fw)}" height="${r2(fh*.3)}" rx="${r2(rr)}" fill="${Ac}"/><rect x="${r2(fx)}" y="${r2(fy+fh*.3-rr)}" width="${r2(fw)}" height="${r2(rr)}" fill="${Ac}"/>`;
   let tx0=fx+fw*.05,tx1=fx+fw*.95;
   if(lg&&pos==='centro'){const L=logoFit(fw*.3,fh*.55);lsvg=logoAt(L,fx+fw-fw*.04-L.w/2,fy+fh*.3+(fh*.7)/2,pre,'#ffffff');tx1=fx+fw*.92-L.w}
-  const ttl='FICHA DE COLECCIÓN',l1=t1||'Mi figura',l2=[String(S.serie||'').trim(),num?'N.º '+num:''].filter(Boolean).join(' · '),l3=String(S.frase||'').trim(),cx=(tx0+tx1)/2,tw=tx1-tx0,dk='#3a3340';
+  const ttl='FICHA DE COLECCIÓN',l1=t1||'Mi figura',l2=[String(S.serie||'').trim(),num?'N.º '+num:''].filter(Boolean).join(' · '),l3=String(S.frase||'').trim(),cx=(tx0+tx1)/2,tw=tx1-tx0,dk=ink('#3a3340');
   ops.push({t:ttl,x:fx+fw/2,y:fy+fh*.15,fs:fitT(ttl,fw*.86,fh*.17),fill:In});
   const rows=[[l1,.62,Ac],[l2,.46,dk],[l3,.42,dk]].filter(r=>r[0]),sp=fh*.66/(rows.length||1);
   rows.forEach(([t,h,c],i)=>ops.push({t,x:cx,y:fy+fh*.32+sp*(i+.5),fs:fitT(t,tw,sp*h),fill:c}));
@@ -1347,29 +1347,32 @@ function netDefs0(net,pre,withText){const b=net.bb;
 const P=ps=>ps.map(p=>r2(p[0])+','+r2(p[1])).join(' ');
 const Dp=(ls,close)=>ls.map(l=>'M'+l.map(p=>r2(p[0])+' '+r2(p[1])).join('L')+(close?'Z':'')).join('');
 const FA='font-family="Arial,Helvetica,sans-serif"';
-function lineStyle(){return S.guides==='completas'?{cut:S.dark||'#1b1b1b',cw:.3,fold:'#5a5a5a',fw:.25,dash:'2.4 1.4',lab:1}:{cut:'#8f8f8f',cw:.18,fold:'#ababab',fw:.18,dash:'1.6 1.6',lab:0}}
+/* tinta en vez de negro: si eligen otro color para las líneas, los textos y detalles de la hoja salen de ese color (más claro donde antes eran grises) */
+function inkOn(){return/^#[0-9a-f]{6}$/i.test(S.dark||'')&&S.dark.toLowerCase()!=='#1b1b1b'}
+function ink(c){if(!inkOn())return c;const h=c.length===4?c.slice(1).split('').map(x=>x+x).join(''):c.slice(1),v=Math.max(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)),a=clamp((v-0x33)/(0xff-0x33),0,1),d=S.dark.slice(1),m=i=>Math.round(parseInt(d.slice(i,i+2),16)*(1-a)+255*a).toString(16).padStart(2,'0');return'#'+m(0)+m(2)+m(4)}
+function lineStyle(){return S.guides==='completas'?{cut:S.dark||'#1b1b1b',cw:.3,fold:ink('#5a5a5a'),fw:.25,dash:'2.4 1.4',lab:1}:{cut:ink('#8f8f8f'),cw:.18,fold:ink('#ababab'),fw:.18,dash:'1.6 1.6',lab:0}}
 function glueLabel(g){
  const xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),cx=(x0+x1)/2,cy=(y0+y1)/2,vert=y1-y0>x1-x0,len=vert?y1-y0:x1-x0,th=vert?x1-x0:y1-y0,fs=Math.min(2.6,th*.42);
  if(fs<1.3)return'';let t=g.label;if(t.length*fs*.55>len*.8)t='pegar';if(t.length*fs*.55>len*.8)return'';
- return`<text x="${r2(cx)}" y="${r2(cy)}" font-size="${r2(fs)}" fill="#5f5f5f" ${FA} text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${r2(cx)} ${r2(cy)})"`:''}>${esc(t)}</text>`}
+ return`<text x="${r2(cx)}" y="${r2(cy)}" font-size="${r2(fs)}" fill="${ink('#5f5f5f')}" ${FA} text-anchor="middle" dominant-baseline="central"${vert?` transform="rotate(-90 ${r2(cx)} ${r2(cy)})"`:''}>${esc(t)}</text>`}
 function pieceSVG(it,id,pre){
  const pc=it.pc,b=pc.bb,ls=lineStyle(),bl=S.bleed?1.5:0,poly=pc.regions.map(r=>`<polygon points="${P(r)}"/>`).join('');
  let s=`<g transform="matrix(${it.M.map(r2).join(' ')})"><mask id="${id}m" maskUnits="userSpaceOnUse" x="${r2(b.x-10)}" y="${r2(b.y-10)}" width="${r2(b.w+20)}" height="${r2(b.h+20)}"><g fill="#fff" stroke="#fff" stroke-width="${r2(.4+2*bl)}" stroke-linejoin="round">${poly}</g></mask><g mask="url(#${id}m)"><use href="#${pre}art-${pc.net.id}"/></g>`;
  pc.glues.forEach(g=>{s+=`<polygon points="${P(g.pts)}" fill="url(#${pre}hatch)"/>`;if(ls.lab)s+=glueLabel(g)});
  if(S.folds&&pc.folds.length)s+=`<path d="${Dp(pc.folds)}" fill="none" stroke="${ls.fold}" stroke-width="${ls.fw}" stroke-dasharray="${ls.dash}"/>`;
  {const pz=poseCut(pc,id,pre,ls);s+=`<path d="${Dp(pc.cuts)}${pz?'':Dp(pc.holes,true)}" fill="none" stroke="${ls.cut}" stroke-width="${ls.cw}" stroke-linejoin="round" stroke-linecap="round"/>${pz}</g>`}
- if(S.sheetText)s+=`<text x="${r2(it.lx)}" y="${r2(it.ly)}" font-size="3.3" font-weight="700" fill="#4a4a4a" ${FA}>${esc(pc.name)}</text>`;
+ if(S.sheetText)s+=`<text x="${r2(it.lx)}" y="${r2(it.ly)}" font-size="3.3" font-weight="700" fill="${ink('#4a4a4a')}" ${FA}>${esc(pc.name)}</text>`;
  return s;
 }
 function deco(si,n,pp,pre){
  if(!S.sheetText)return'';const m=clamp(+S.margin||0,0,30),y=pp.h-m-2.5,md=MODEL(),ls=lineStyle(),lx=pp.w-m-66;
- return`<text x="${m}" y="${r2(m+3.8)}" font-size="3.4" font-weight="700" fill="#333" ${FA}>${esc(`Hoja ${si+1} de ${n} · ${md.n} · ${md.dt(R.p)}`)}</text>`
- +`<text x="${r2(pp.w-m)}" y="${r2(m+3.8)}" font-size="3" fill="#666" text-anchor="end" ${FA}>Imprime al 100 % (tamaño real)</text>`
- +`<path d="M${m} ${r2(y)}h50M${m} ${r2(y-2.4)}v2.4M${m+50} ${r2(y-2.4)}v2.4${[10,20,30,40].map(x=>`M${m+x} ${r2(y-1.2)}v1.2`).join('')}" stroke="#333" stroke-width=".3" fill="none"/>`
- +`<text x="${m+53}" y="${r2(y)}" font-size="2.8" fill="#555" ${FA}>Esta línea debe medir 5 cm</text>`
- +`<path d="M${r2(lx)} ${r2(y-1)}h7" stroke="${ls.cut}" stroke-width="${ls.cw}"/><text x="${r2(lx+8.5)}" y="${r2(y)}" font-size="2.8" fill="#555" ${FA}>cortar</text>`
- +`<path d="M${r2(lx+22)} ${r2(y-1)}h7" stroke="${ls.fold}" stroke-width="${ls.fw}" stroke-dasharray="${ls.dash}"/><text x="${r2(lx+30.5)}" y="${r2(y)}" font-size="2.8" fill="#555" ${FA}>doblar</text>`
- +`<rect x="${r2(lx+45)}" y="${r2(y-2.6)}" width="6" height="3.2" fill="url(#${pre}hatch)" stroke="#999" stroke-width=".15"/><text x="${r2(lx+52.5)}" y="${r2(y)}" font-size="2.8" fill="#555" ${FA}>pegar</text>`;
+ return`<text x="${m}" y="${r2(m+3.8)}" font-size="3.4" font-weight="700" fill="${ink('#333')}" ${FA}>${esc(`Hoja ${si+1} de ${n} · ${md.n} · ${md.dt(R.p)}`)}</text>`
+ +`<text x="${r2(pp.w-m)}" y="${r2(m+3.8)}" font-size="3" fill="${ink('#666')}" text-anchor="end" ${FA}>Imprime al 100 % (tamaño real)</text>`
+ +`<path d="M${m} ${r2(y)}h50M${m} ${r2(y-2.4)}v2.4M${m+50} ${r2(y-2.4)}v2.4${[10,20,30,40].map(x=>`M${m+x} ${r2(y-1.2)}v1.2`).join('')}" stroke="${ink('#333')}" stroke-width=".3" fill="none"/>`
+ +`<text x="${m+53}" y="${r2(y)}" font-size="2.8" fill="${ink('#555')}" ${FA}>Esta línea debe medir 5 cm</text>`
+ +`<path d="M${r2(lx)} ${r2(y-1)}h7" stroke="${ls.cut}" stroke-width="${ls.cw}"/><text x="${r2(lx+8.5)}" y="${r2(y)}" font-size="2.8" fill="${ink('#555')}" ${FA}>cortar</text>`
+ +`<path d="M${r2(lx+22)} ${r2(y-1)}h7" stroke="${ls.fold}" stroke-width="${ls.fw}" stroke-dasharray="${ls.dash}"/><text x="${r2(lx+30.5)}" y="${r2(y)}" font-size="2.8" fill="${ink('#555')}" ${FA}>doblar</text>`
+ +`<rect x="${r2(lx+45)}" y="${r2(y-2.6)}" width="6" height="3.2" fill="url(#${pre}hatch)" stroke="${ink('#999')}" stroke-width=".15"/><text x="${r2(lx+52.5)}" y="${r2(y)}" font-size="2.8" fill="${ink('#555')}" ${FA}>pegar</text>`;
 }
 function sheetSVG(sh,si,n,o){
  const pp=PAPER(),pre=o.pre,nets=[...new Set(sh.items.map(i=>i.pc.net))];
