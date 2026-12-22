@@ -61,7 +61,8 @@ def menu(pc, alto):
     icono, _ = ventanas()
     assert icono, "no hay iconito"
     pc.mover(400, 400)
-    user32.PostMessageW(icono[0], WM_NOTIFY, 0, 0x0205)  # clic derecho
+    for h in icono:  # son dos ventanas internas y solo una atiende al iconito
+        user32.PostMessageW(h, WM_NOTIFY, 0, 0x0205)  # clic derecho
     user32.FindWindowW.restype = w.HWND
     h = espera(lambda: user32.FindWindowW("#32768", None), "no salió el menú")
     time.sleep(.6)
