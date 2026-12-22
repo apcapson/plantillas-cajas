@@ -462,10 +462,31 @@ h2{{font-size:22px;margin:32px 0 6px}}p{{margin:0 0 8px}}a,summary{{color:#b80d5
     return f
 
 
+PS_ARRANQUE = (
+    "$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
+    "[Environment]::GetFolderPath('Startup')+'\\Mi PC en el iPhone.lnk');"
+    "$s.TargetPath=$env:MIPC_BAT;$s.Arguments='--callado';$s.WorkingDirectory=$env:MIPC_DIR;"
+    "$s.WindowStyle=7;$s.Save()")
+
+
+def arrancar_con_windows():
+    """Deja (o actualiza, si moviste la carpeta) el acceso directo que lo abre al entrar a Windows."""
+    if (carpeta_datos() / "sin-arranque.txt").exists():
+        return False
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_ARRANQUE],
+                           env={**os.environ, "MIPC_BAT": str(AQUI / "ABRIR.bat"), "MIPC_DIR": str(AQUI)},
+                           capture_output=True, timeout=30)
+        return True if r.returncode == 0 and not r.stderr.strip() else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def main():
     if sys.platform != "win32":
         sys.exit("Este programa es para Windows.")
     from windows_pc import PC
+    arranque = arrancar_con_windows()
     ts, casa = direcciones()
     with socket.socket() as s:
         s.settimeout(1)
@@ -489,6 +510,9 @@ def main():
         return Control(pc, codigo, docs / "Impresiones iPhone").app()
 
     print("\n  Mi PC en el iPhone está funcionando. Deja esta ventana abierta (la puedes minimizar).\n")
+    print({True: "  Arranca solo con Windows: sí. Para quitarlo, abre QUITAR DEL ARRANQUE.bat.\n",
+           False: "  Arranca solo con Windows: no, tú lo quitaste.\n",
+           None: "  No pude ponerlo en el arranque de Windows.\n"}[arranque])
     if ts:
         print(f"  En tu casa y fuera (Tailscale): http://{ts}:{PUERTO}")
     if casa:

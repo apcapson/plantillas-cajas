@@ -12,7 +12,7 @@ Desde el iPhone ves tus monitores en vivo, usas el mouse y el teclado, abres pro
 6. Se abre una página con un cuadro QR. Apúntale con la cámara del iPhone y abre el enlace en Safari.
 7. En Safari toca **Compartir → Agregar a inicio**. Te queda como una app. La primera vez que la abras así puede pedirte el código que sale en la PC.
 
-Para que se abra solo al prender la PC, abre **ABRIR SIEMPRE CON WINDOWS.bat**. Ábrelo otra vez para quitarlo.
+Desde la primera vez que abres ABRIR.bat queda puesto para arrancar solo, minimizado, cada vez que entras a Windows. Si mueves la carpeta, abre ABRIR.bat una vez desde el lugar nuevo. Para que ya no arranque solo, abre **QUITAR DEL ARRANQUE.bat**.
 
 ## En casa y fuera de casa
 
