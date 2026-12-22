@@ -198,8 +198,9 @@ class PC:
             raise ValueError("Esa ventana ya se cerró")
         if user32.IsIconic(h):
             user32.ShowWindow(h, 9)
-        # Windows solo cede el frente a quien acaba de usar el teclado
-        _enviar(_tecla(0x12), _tecla(0x12, flags=2))
+        # Windows solo cede el frente si se acaba de apretar Alt. La tecla 0xE8 (sin uso)
+        # en medio evita que Alt active el menú de la ventana y se coma lo que escribas.
+        _enviar(_tecla(0x12), _tecla(0xE8), _tecla(0xE8, flags=2), _tecla(0x12, flags=2))
         user32.SetForegroundWindow(h)
         r = w.RECT()
         user32.GetWindowRect(h, ctypes.byref(r))

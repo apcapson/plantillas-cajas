@@ -68,6 +68,15 @@ async def main():
                 break
         assert nuevas, n + " no abrió ventana"
         print("abrió", nuevas)
+        # ir y venir entre las dos ventanas
+        for otra in (nuevas[0]["id"], v["id"], nuevas[0]["id"], v["id"]):
+            await pedir("POST", "ventana", json={"id": otra})
+            await asyncio.sleep(.7)
+            assert user32.GetForegroundWindow() == otra, "no cambió de ventana"
+        await ws.send_json({"t": "texto", "v": "!fin"})
+        await ws.send_json({"t": "teclas", "v": "ctrl+s"})
+        await asyncio.sleep(1.5)
+        assert f.read_text("utf-8-sig").splitlines()[-1] == "listo!fin", f.read_bytes()
         r = await s.put(URL + "/api/modelo", params={"nombre": "Dragón.stl"}, data=b"solid x")
         assert r.status == 200
         d = await pedir("GET", "modelos")
