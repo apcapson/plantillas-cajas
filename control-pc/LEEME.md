@@ -31,11 +31,16 @@ Sin Tailscale también funciona, pero solo en el Wi-Fi de tu casa.
 | Modo | Qué hace |
 |---|---|
 | Tocar | Toque = clic, dos toques = doble clic, dejar el dedo = clic derecho, deslizar = mover la vista |
+| Mouse | Desliza para mover la flechita con precisión y toca para hacer clic. Sirve para botones chiquitos |
 | Arrastrar | Arrastra con clic izquierdo. En el laminador gira la vista o mueve piezas |
 | Derecho | Clic derecho. En el laminador mueve la vista |
 | Rueda | Desliza arriba o abajo para subir, bajar o acercar |
 
 Con dos dedos siempre acercas y mueves la imagen. Al acercar, la PC manda ese pedazo con más detalle.
+
+**Pantalla completa:** el botón de las esquinas esconde los controles y gira la imagen para llenar el iPhone, aunque tengas bloqueado el giro. El botón de los tres puntos los regresa.
+
+**Atajos:** en Teclado hay botones para maximizar la ventana, pasarla a otro monitor, volumen, pausa, copiar, pegar y más.
 
 **Imprimir:** pestaña Impresiones → *Mandar modelo a la PC* → elige el archivo → *Abrir en…*. Te lleva solo a la ventana del laminador. Para laminar: Teclado → *Laminar placa*. Los modelos quedan en Documentos, carpeta «Impresiones iPhone».
 

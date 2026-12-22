@@ -56,14 +56,22 @@ def ventanas():
     return icono, visibles
 
 
-def menu(pc, *teclas):
+def menu(pc, alto):
+    """Abre el menú del iconito y le da clic a la altura pedida (0 a 1)."""
     icono, _ = ventanas()
     assert icono, "no hay iconito"
+    pc.mover(400, 400)
     user32.PostMessageW(icono[0], WM_NOTIFY, 0, 0x0205)  # clic derecho
-    time.sleep(1)
-    for t in teclas:
-        pc.teclas(t)
-        time.sleep(.3)
+    user32.FindWindowW.restype = w.HWND
+    h = espera(lambda: user32.FindWindowW("#32768", None), "no salió el menú")
+    time.sleep(.6)
+    r = w.RECT()
+    user32.GetWindowRect(h, ctypes.byref(r))
+    pc.mover((r.left + r.right) // 2, r.top + round((r.bottom - r.top) * alto))
+    time.sleep(.3)
+    pc.boton("left", True)
+    pc.boton("left", False)
+    time.sleep(.5)
 
 
 def main():
@@ -75,11 +83,11 @@ def main():
     icono, visibles = espera(lambda: ventanas()[0] and ventanas(), "no salió el iconito")
     assert not visibles, visibles
     assert LNK.exists(), "no quedó en el arranque"
-    menu(pc, "down", "down", "enter")
+    menu(pc, .44)
     espera(lambda: not LNK.exists(), "el menú no lo quitó del arranque")
-    menu(pc, "down", "down", "enter")
+    menu(pc, .44)
     espera(LNK.exists, "el menú no lo volvió a poner")
-    menu(pc, "up", "enter")
+    menu(pc, .87)
     espera(lambda: not vivo(), "Apagar no lo apagó")
     os.startfile(LNK)  # lo mismo que hace Windows al entrar
     espera(vivo, "el acceso directo no lo prendió")

@@ -69,11 +69,24 @@ nav button[aria-current=page]{color:var(--link);box-shadow:inset 0 3px var(--lin
 #visor .barra button{min-width:44px;height:44px;border-radius:11px;padding:0 10px;font-size:16px;white-space:nowrap}
 #visor [aria-pressed=true]{background:#fff;color:var(--band)}
 #mons{display:flex;gap:6px;flex:1;justify-content:center}
-#modos{flex:1;display:flex;gap:4px}#modos button{flex:1}
+#modos{flex:1;display:flex;gap:4px}#visor #modos button{flex:1;padding:0 4px}
 #lienzo{flex:1;min-height:0;position:relative;touch-action:none}
 #lienzo canvas{position:absolute;inset:0;width:100%;height:100%}
 #nota{position:absolute;inset:auto 0 12px;text-align:center;pointer-events:none}
 #nota span{display:inline-block;background:#3a0b36ee;border-radius:12px;padding:8px 14px;margin:0 16px;font-size:15px}
+#bcomp svg{display:block;margin:auto}
+/* pantalla completa: las barras flotan sobre la imagen y se esconden */
+#visor.completa #lienzo{position:absolute;inset:0}
+#visor.completa .barra,#visor.completa #teclado{position:relative;z-index:1}
+#visor.completa.limpia .barra{display:none}
+#visor.completa #abajo{margin-top:auto}#visor.completa #teclado{margin-top:auto}#visor.completa #teclado:not([hidden])+#abajo{margin-top:0}
+#visor.completa:not(.limpia) #flota{display:none}
+#visor.completa.limpia #nota{inset:12px 0 auto}
+#flota{position:absolute;right:calc(var(--sb) + 8px);bottom:calc(var(--sb) + 8px);width:48px;height:48px;border-radius:24px;background:#3a0b36d9;border:2px solid #ffffff80;z-index:2;display:none}
+#visor.completa.limpia #flota{display:block}
+/* girada: como si el iPhone estuviera acostado aunque tenga bloqueado el giro */
+#visor.girada{transform-origin:0 0;transform:translateX(var(--ancho)) rotate(90deg);width:var(--alto);height:var(--ancho)!important;right:auto}
+#visor.girada .barra{padding:6px calc(var(--sb) + 10px) 6px calc(var(--sa) + 10px)!important}
 #teclado{background:var(--band);padding:8px 10px}
 #teclado form{display:flex;gap:8px}#teclado textarea{height:48px;resize:none;background:#fff;color:#24121f}
 #teclado .lleno{min-height:48px;padding:0 16px}
@@ -118,8 +131,9 @@ nav button[aria-current=page]{color:var(--link);box-shadow:inset 0 3px var(--lin
 </div>
 
 <div id="visor" hidden>
-  <div class="barra arriba"><button id="salir">Salir</button><div id="mons"></div><button id="btec" aria-pressed="false">Teclado</button></div>
+  <div class="barra arriba"><button id="salir">Salir</button><div id="mons"></div><button id="bcomp" aria-pressed="false" aria-label="Pantalla completa"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V2h6M14 2h6v6M20 14v6h-6M8 20H2v-6"/></svg></button><button id="btec" aria-pressed="false">Teclado</button></div>
   <div id="lienzo"><canvas></canvas><div id="nota" role="status" hidden><span></span></div></div>
+  <button id="flota" aria-label="Mostrar controles"><svg width="22" height="22" viewBox="0 0 22 22" fill="#fff"><circle cx="4" cy="11" r="2.4"/><circle cx="11" cy="11" r="2.4"/><circle cx="18" cy="11" r="2.4"/></svg></button>
   <div id="teclado" hidden>
     <form><textarea aria-label="Texto para escribir en la PC" placeholder="Texto para la PC"></textarea><button class="lleno">Escribir</button></form>
     <div id="teclas"></div>
@@ -301,28 +315,48 @@ let relojNota;
 function nota(t,ms){const n=$("#nota");clearTimeout(relojNota);n.hidden=!t;n.firstChild.textContent=t||"";if(t&&ms)relojNota=setTimeout(()=>n.hidden=true,ms)}
 
 const MODOS={tocar:["Tocar","Toca para hacer clic. Deja el dedo para clic derecho. Pellizca para acercar."],
+  mouse:["Mouse","Desliza para mover la flechita y toca para hacer clic. Sirve para botones chiquitos."],
   left:["Arrastrar","Arrastra con clic izquierdo. En el laminador gira la vista o mueve piezas."],
   right:["Derecho","Clic derecho. Arrastrando en el laminador mueves la vista."],
   rueda:["Rueda","Desliza arriba o abajo. En el laminador acerca y aleja."]};
-$("#modos").append(...Object.entries(MODOS).map(([k,[t,n]])=>{const b=el("button",{textContent:t,onclick:()=>{modo=k;pintarModo();nota(n,3500)}});b.dataset.k=k;return b}));
+$("#modos").append(...Object.entries(MODOS).map(([k,[t,n]])=>{const b=el("button",{textContent:t,onclick:()=>{modo=k;pintarModo();nota(n,3500);if(completa&&$("#teclado").hidden)limpia(true)}});b.dataset.k=k;return b}));
 function pintarModo(){for(const b of $("#modos").children)b.setAttribute("aria-pressed",b.dataset.k==modo)}
 pintarModo();
 
 const TECLAS=[["Enter","enter"],["Borrar","backspace"],["Esc","esc"],["Tab","tab"],["Supr","delete"],["Laminar placa","ctrl+r"],["Copiar","ctrl+c"],["Pegar","ctrl+v"],
- ["Deshacer","ctrl+z"],["Guardar","ctrl+s"],["Todo","ctrl+a"],["←","left","Izquierda"],["↑","up","Arriba"],["↓","down","Abajo"],["→","right","Derecha"],["Windows","win"],["Cerrar ventana","alt+f4"]];
+ ["Deshacer","ctrl+z"],["Guardar","ctrl+s"],["Todo","ctrl+a"],["←","left","Izquierda"],["↑","up","Arriba"],["↓","down","Abajo"],["→","right","Derecha"],["Maximizar","win+up"],["Pasar a otro monitor","win+shift+right"],["Pausa / Play","pausa"],["Bajar volumen","bajar"],["Subir volumen","subir"],["Silencio","silencio"],["Windows","win"],["Cerrar ventana","alt+f4"]];
 $("#teclas").append(...TECLAS.map(([t,v,a])=>{const b=el("button",{textContent:t,onclick:()=>manda({t:"teclas",v})});if(a)b.setAttribute("aria-label",a);return b}));
 $("#teclado form").onsubmit=e=>{e.preventDefault();const i=$("#teclado textarea");if(i.value&&ws&&ws.lista){manda({t:"texto",v:i.value});i.value=""}};
-$("#btec").onclick=()=>{const t=$("#teclado");t.hidden=!t.hidden;$("#btec").setAttribute("aria-pressed",!t.hidden);t.hidden?t.querySelector("textarea").blur():t.querySelector("textarea").focus();ajusta()};
+$("#btec").onclick=()=>{const t=$("#teclado");t.hidden=!t.hidden;$("#btec").setAttribute("aria-pressed",!t.hidden);t.hidden?t.querySelector("textarea").blur():t.querySelector("textarea").focus();orienta()};
+
+/* Pantalla completa. Si el iPhone está parado y el monitor es acostado, se gira para llenar la pantalla.
+   Con el teclado abierto se endereza, porque el teclado del iPhone no gira. */
+let completa=false,girada=false;
+function orienta(){
+  const v=$("#visor"),a=innerWidth,b=innerHeight,antes=girada;
+  girada=completa&&!!estado&&b>a&&mon().width>mon().height&&$("#teclado").hidden;
+  v.style.setProperty("--ancho",a+"px");v.style.setProperty("--alto",b+"px");
+  v.classList.toggle("completa",completa);v.classList.toggle("girada",girada);
+  $("#bcomp").setAttribute("aria-pressed",completa);
+  if(antes!=girada)z=1;
+  ajusta();
+}
+function limpia(si){$("#visor").classList.toggle("limpia",si)}
+$("#bcomp").onclick=()=>{
+  completa=!completa;limpia(completa);orienta();
+  if(completa)nota(girada?"Gira tu iPhone hacia la izquierda. El botón de los tres puntos muestra los controles.":"El botón de los tres puntos muestra los controles.",4000);
+};
+$("#flota").onclick=()=>limpia(false);
 
 function abrirVisor(i){
   $("#visor").hidden=false;$("#aviso").hidden=true;
   $("#mons").replaceChildren(...estado.monitores.map((_,k)=>{const b=el("button",{textContent:k+1,onclick:()=>elige(k)});b.setAttribute("aria-label","Monitor "+(k+1));return b}));
   elige(i);conecta();
 }
-function elige(i){mi=i;z=1;entera=pedazo=cur=null;[...$("#mons").children].forEach((b,k)=>b.setAttribute("aria-pressed",k==i));ajusta()}
+function elige(i){mi=i;z=1;entera=pedazo=cur=null;[...$("#mons").children].forEach((b,k)=>b.setAttribute("aria-pressed",k==i));orienta()}
 function cerrarVisor(){
   if($("#visor").hidden)return;
-  $("#visor").hidden=true;$("#teclado").hidden=true;$("#btec").setAttribute("aria-pressed",false);
+  $("#visor").hidden=true;$("#teclado").hidden=true;completa=false;limpia(false);$("#btec").setAttribute("aria-pressed",false);
   if(ws){const w=ws;ws=null;w.close()}
 }
 $("#salir").onclick=()=>{cerrarVisor();if(actual=="pantallas")minis()};
@@ -334,12 +368,12 @@ function conecta(){
   w.binaryType="arraybuffer";
   w.onopen=()=>{w.send(JSON.stringify({codigo}));w.lista=true;vista()};
   w.onmessage=async e=>{
-    if(typeof e.data=="string"){const d=JSON.parse(e.data);if(d.error)nota(d.error,4000);if("cursor"in d){cur=d.cursor;pinta()}return}
+    if(typeof e.data=="string"){const d=JSON.parse(e.data);if(d.error)nota(d.error,4000);if("cursor"in d&&!moviendo()){cur=d.cursor;pinta()}return}
     const n=new DataView(e.data).getUint32(0),c=JSON.parse(new TextDecoder().decode(new Uint8Array(e.data,4,n)));
     try{
       c.img=await createImageBitmap(new Blob([new Uint8Array(e.data,4+n)],{type:"image/jpeg"}));
       if(c.m==mi&&ws==w){
-        const viejo=pedazo;pedazo=c;cur=c.cursor;
+        const viejo=pedazo;pedazo=c;if(!moviendo())cur=c.cursor;
         if(c.w>.999&&c.h>.999){if(entera&&entera!=viejo)entera.img.close();entera=c}
         if(viejo&&viejo!=entera)viejo.img.close();
         if($("#nota").textContent=="Conectando…")nota("");
@@ -394,7 +428,8 @@ function marcar(x,y,r){marca={x,y,r};pinta();setTimeout(()=>{marca=null;pinta()}
 
 /* ---------- dedos ---------- */
 const dedos=new Map();let g=null,ultimo=null;
-const pos=e=>{const r=lz.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const pos=e=>{const r=lz.getBoundingClientRect();return girada?{x:e.clientY-r.top,y:r.right-e.clientX}:{x:e.clientX-r.left,y:e.clientY-r.top}};
+const moviendo=()=>modo=="mouse"&&g&&g.mov;
 const enMon=p=>{const s=esc();return{m:mi,x:(p.x-ox)/(mon().width*s),y:(p.y-oy)/(mon().height*s)}};
 const dentro=q=>q.x>=0&&q.x<1&&q.y>=0&&q.y<1;
 const suelta=()=>{if(g&&g.bot){manda({t:"boton",b:g.bot,abajo:false});g.bot=null}};
@@ -403,6 +438,7 @@ lz.addEventListener("pointerdown",e=>{
   e.preventDefault();lz.setPointerCapture(e.pointerId);const p=pos(e);dedos.set(e.pointerId,p);
   if(dedos.size==1){
     g={ini:p,ant:p,mov:false,acum:0};
+    if(modo=="mouse")g.largo=setTimeout(()=>{if(g&&!g.mov&&!g.dos){g.hecho=true;manda({t:"clic",b:"right"});nota("Clic derecho",900)}},550);
     if(modo=="tocar")g.largo=setTimeout(()=>{const q=enMon(p);if(g&&!g.mov&&dentro(q)){g.hecho=true;manda({t:"clic",b:"right",...q});marcar(p.x,p.y,34)}},550);
   }else if(dedos.size==2){clearTimeout(g&&g.largo);suelta();g={dos:pellizco()}}
 });
@@ -420,6 +456,15 @@ lz.addEventListener("pointermove",e=>{
     if(modo=="left"||modo=="right"){const q=enMon(g.ini);if(!dentro(q)){g.fin=true;return}g.bot=modo;manda({t:"boton",b:modo,abajo:true,...q})}
   }
   if(modo=="tocar"){ox+=p.x-g.ant.x;oy+=p.y-g.ant.y;ajusta()}
+  else if(modo=="mouse"){
+    const s=esc(),c=cur||[.5,.5],lim=v=>Math.min(.9999,Math.max(0,v));
+    cur=[lim(c[0]+(p.x-g.ant.x)*1.3/(mon().width*s)),lim(c[1]+(p.y-g.ant.y)*1.3/(mon().height*s))];
+    // si la vista está acercada, sigue a la flechita
+    const cxp=ox+cur[0]*mon().width*s,cyp=oy+cur[1]*mon().height*s,b=36;
+    if(cxp<b)ox+=b-cxp;if(cxp>W()-b)ox-=cxp-W()+b;if(cyp<b)oy+=b-cyp;if(cyp>H()-b)oy-=cyp-H()+b;
+    ajusta();g.sig={m:mi,x:cur[0],y:cur[1]};
+    if(!g.rel){const q=g;q.rel=setTimeout(()=>{q.rel=0;manda({t:"mover",...q.sig})},25)}
+  }
   else if(modo=="rueda"){g.acum+=(p.y-g.ant.y)*5;const d=Math.trunc(g.acum/120)*120;if(d){g.acum-=d;manda({t:"rueda",d,...enMon(g.ini)})}}
   else if(g.bot){g.sig=enMon(p);if(!g.rel){const q=g;q.rel=setTimeout(()=>{q.rel=0;if(q.bot)manda({t:"mover",...q.sig})},25)}}
   g.ant=p;
@@ -428,6 +473,7 @@ function fin(e){
   if(!dedos.delete(e.pointerId)||!g)return;clearTimeout(g.largo);
   if(g.bot){if(g.sig)manda({t:"mover",...g.sig});suelta()}
   else if(e.type=="pointerup"&&!g.dos&&!g.mov&&!g.hecho){
+    if(modo=="mouse"){manda({t:"clic",b:"left",...(cur?{}:{m:mi,x:.5,y:.5})});g=null;return}
     let p=g.ini;const t=performance.now();
     // dos toques seguidos caen en el mismo punto: así Windows los cuenta como doble clic
     if(ultimo&&t-ultimo.t<400&&Math.hypot(p.x-ultimo.p.x,p.y-ultimo.p.y)<30)p=ultimo.p;
@@ -441,7 +487,7 @@ for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListene
 
 /* que el teclado del iPhone no tape la barra */
 const vv=window.visualViewport;
-function alto(){if(vv){$("#visor").style.height=vv.height+"px";$("#visor").style.top=vv.offsetTop+"px"}ajusta()}
+function alto(){if(vv){$("#visor").style.height=vv.height+"px";$("#visor").style.top=vv.offsetTop+"px"}orienta()}
 if(vv){vv.addEventListener("resize",alto);vv.addEventListener("scroll",alto)}addEventListener("resize",alto);
 
 if(codigo)entrar().catch(e=>pedirCodigo(e.message));else pedirCodigo();

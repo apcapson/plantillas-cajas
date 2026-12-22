@@ -39,6 +39,28 @@ await p.click('#modos [data-k=rueda]');
 await toque("touchStart",[mx,my]);for(let i=1;i<=5;i++)await toque("touchMove",[mx,my+i*12]);await toque("touchEnd");assert(ordenes("rueda").at(-1).d>0);
 await p.click("#btec");await p.fill("#teclado textarea","hola ñ");await p.click("#teclado form button");await p.click("text=Laminar placa");await foto("teclado");
 assert(ordenes("texto").at(-1).v=="hola ñ"&&ordenes("teclas").at(-1).v=="ctrl+r");
+await p.click("#btec");
+// pantalla completa girada: lo que tocas sigue cayendo donde es
+await p.click("#modos [data-k=tocar]");await p.click("#mons button:nth-child(2)");await p.click("#bcomp");await p.waitForTimeout(700);
+assert(await p.isHidden("#abajo")&&await p.isVisible("#flota"));await foto("completa");
+const f=await p.locator("#lienzo").boundingBox();assert(f.width==393&&f.height>600,JSON.stringify(f));
+const ancho=f.height>f.width*16/9?f.width*16/9:f.height; // largo de la imagen a lo alto del iPhone
+await p.touchscreen.tap(f.width/2+ancho*9/16*.25,f.y+(f.height-ancho)/2+ancho*.1);await p.waitForTimeout(500);
+c=ordenes("clic").at(-1);assert(c.b=="left"&&Math.abs(c.x-.1)<.01&&Math.abs(c.y-.25)<.01,JSON.stringify(c));
+await p.click("#flota");await foto("completa_controles");
+// modo mouse: mueve la flechita sin saltar y hace clic donde está
+await p.click("#modos [data-k=mouse]");assert(await p.isHidden("#abajo"));
+const k=ordenes("clic").length;
+await toque("touchStart",[200,300]);for(let i=1;i<=5;i++){await toque("touchMove",[200,300+i*20]);await p.waitForTimeout(30)}await toque("touchEnd");await p.waitForTimeout(150);
+const mv=ordenes("mover").at(-1);assert(mv.x>.2&&mv.x<.4&&Math.abs(mv.y-.25)<.01,JSON.stringify(mv));
+assert(ordenes("clic").length==k);await p.touchscreen.tap(100,300);await p.waitForTimeout(100);
+assert(ordenes("clic").at(-1).b=="left"&&!("x"in ordenes("clic").at(-1)));
+// con teclado se endereza
+await p.click("#flota");await p.click("#btec");await p.waitForTimeout(200);assert(!await p.evaluate(()=>document.querySelector("#visor").classList.contains("girada")));await foto("completa_teclado");
+await p.click("text=Pasar a otro monitor");assert(ordenes("teclas").at(-1).v=="win+shift+right");
+await p.click("#btec");
+// monitor vertical con el iPhone parado: no se gira
+await p.click("#mons button:nth-child(1)");await p.waitForTimeout(200);assert(!await p.evaluate(()=>document.querySelector("#visor").classList.contains("girada")));
 await p.click("#salir");await p.click("nav [data-p=impresiones]");
 await p.setInputFiles("#archivo",{name:"Llavero dragón.3mf",mimeType:"application/octet-stream",buffer:Buffer.alloc(2.4e6)});
 await p.waitForSelector(".con button");await foto("impresiones");
